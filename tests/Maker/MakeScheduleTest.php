@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Tests\Maker;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\MakerBundle\Maker\MakeSchedule;
 use Symfony\Bundle\MakerBundle\Test\MakerTestCase;
+use Symfony\Bundle\MakerBundle\Test\MakerTestDetails;
 use Symfony\Bundle\MakerBundle\Test\MakerTestRunner;
 
 /**
@@ -27,9 +28,18 @@ class MakeScheduleTest extends MakerTestCase
         return MakeSchedule::class;
     }
 
+    // Without the package, the maker runs "composer require symfony/scheduler" itself, inside the
+    // maker process and its 30 s timeout, so a slow composer run failed the test.
+    // The scheduler needs Messenger, or the cache:clear run by its recipe fails.
+    private static function createMakeScheduleTest(): MakerTestDetails
+    {
+        return self::buildMakerTest()
+            ->addExtraDependencies('symfony/messenger', 'symfony/scheduler');
+    }
+
     public static function getTestDetails(): \Generator
     {
-        yield 'it_generates_a_schedule_with_transport_name' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule_with_transport_name' => [self::createMakeScheduleTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([
                     'dummy', // use transport name "dummy"
@@ -45,7 +55,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_generates_a_schedule' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule' => [self::createMakeScheduleTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([
                     '', // use default transport name
@@ -61,7 +71,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_generates_a_schedule_select_empty' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule_select_empty' => [self::createMakeScheduleTest()
             ->preRun(static function (MakerTestRunner $runner) {
                 $runner->copy(
                     'make-schedule/standard_setup',
@@ -84,7 +94,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_generates_a_schedule_select_existing_message' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule_select_existing_message' => [self::createMakeScheduleTest()
             ->preRun(static function (MakerTestRunner $runner) {
                 $runner->copy(
                     'make-schedule/standard_setup',
@@ -107,7 +117,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_generates_a_schedule_non_interactively' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule_non_interactively' => [self::createMakeScheduleTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([], '--no-interaction');
 
@@ -120,7 +130,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_generates_a_schedule_with_transport_name_non_interactively' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule_with_transport_name_non_interactively' => [self::createMakeScheduleTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([], '--no-interaction --transport-name=dummy');
 
@@ -133,7 +143,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_generates_a_schedule_with_message_non_interactively' => [self::buildMakerTest()
+        yield 'it_generates_a_schedule_with_message_non_interactively' => [self::createMakeScheduleTest()
             ->preRun(static function (MakerTestRunner $runner) {
                 $runner->copy(
                     'make-schedule/standard_setup',
@@ -152,7 +162,7 @@ class MakeScheduleTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_rejects_unknown_message_non_interactively' => [self::buildMakerTest()
+        yield 'it_rejects_unknown_message_non_interactively' => [self::createMakeScheduleTest()
             ->preRun(static function (MakerTestRunner $runner) {
                 $runner->copy(
                     'make-schedule/standard_setup',
