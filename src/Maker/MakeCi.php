@@ -11,6 +11,7 @@
 
 namespace Symfony\Bundle\MakerBundle\Maker;
 
+use Symfony\Bundle\MakerBundle\ApplicationAwareMakerInterface;
 use Symfony\Bundle\MakerBundle\Ci\CiPlatform;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
@@ -18,6 +19,7 @@ use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\FileManager;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -25,7 +27,7 @@ use Symfony\Component\Console\Input\InputOption;
 /**
  * @author Sébastien Jean <sebastien.jean76@gmail.com>
  */
-final class MakeCi extends AbstractMaker
+final class MakeCi extends AbstractMaker implements ApplicationAwareMakerInterface
 {
     private const DATABASES = [
         'postgres' => 'PostgreSQL',
@@ -38,8 +40,15 @@ final class MakeCi extends AbstractMaker
     /** @var array<string, mixed>|null */
     private ?array $composerJson = null;
 
+    private ?Application $application = null;
+
     public function __construct(private readonly FileManager $fileManager)
     {
+    }
+
+    public function setApplication(Application $application): void
+    {
+        $this->application = $application;
     }
 
     public static function getCommandName(): string
@@ -168,6 +177,8 @@ final class MakeCi extends AbstractMaker
             'has_xliff_translations' => $this->hasTranslationFiles(['xlf', 'xliff']),
             'has_yaml_translations' => $this->hasTranslationFiles(['yaml', 'yml']),
             'has_asset_mapper' => isset($allDeps['symfony/asset-mapper']),
+            // Since Symfony 8.2, when the application uses the ExpressionLanguage component
+            'has_lint_expressions' => $this->application?->has('lint:expressions') ?? false,
             'database_type' => $databaseType,
         ];
     }
