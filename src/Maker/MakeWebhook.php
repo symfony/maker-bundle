@@ -139,11 +139,12 @@ final class MakeWebhook extends AbstractMaker implements InputAwareMakerInterfac
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
+        // a name that is rejected must not install the package, nor run its recipe
+        $name = $this->validateWebhookName($input->getArgument('name') ?? '');
+
         // the generated parser extends a class from this package, and generate() is the one
         // step that always runs, so installing here covers both paths and does it once
         $this->installDependencyIfNeeded($io, AbstractRequestParser::class, 'symfony/webhook');
-
-        $name = $this->validateWebhookName($input->getArgument('name') ?? '');
 
         $requestParserClassData = ClassData::create(
             class: \sprintf('Webhook\\%s', $name),

@@ -85,6 +85,8 @@ class MakeWebhookTest extends MakerTestCase
                 $output = $runner->runMaker([], '"not a name" --no-interaction', allowedToFail: true);
 
                 self::assertStringContainsString('can only have alphanumeric characters', $output);
+                self::assertStringNotContainsString('composer require', $output);
+                self::assertStringNotContainsString('symfony/webhook', file_get_contents($runner->getPath('composer.json')));
                 self::assertFileDoesNotExist($runner->getPath('config/packages/webhook.yaml'));
             }),
         ];
