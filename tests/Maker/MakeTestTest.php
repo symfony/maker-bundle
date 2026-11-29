@@ -80,6 +80,31 @@ class MakeTestTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_makes_TestCase_type_with_api_platform_5' => [self::buildMakerTest()
+            ->addExtraDependencies('api')
+            // API Platform 5 deprecates the ApiTestCase class of its Symfony bridge, which extends the one
+            // of the api-platform/test package: it cannot be loaded when that package is not installed
+            ->addRequiredPackageVersion('api-platform/symfony', '>=5.0')
+            ->run(static function (MakerTestRunner $runner) {
+                $output = $runner->runMaker([], 'TestCase FooBar --no-interaction');
+
+                self::assertStringContainsString('Success', $output);
+
+                $runner->runTests();
+            }),
+        ];
+
+        yield 'it_rejects_ApiTestCase_type_without_the_test_package_of_api_platform_5' => [self::buildMakerTest()
+            ->addExtraDependencies('api')
+            ->addRequiredPackageVersion('api-platform/symfony', '>=5.0')
+            ->run(static function (MakerTestRunner $runner) {
+                $output = $runner->runMaker([], 'ApiTestCase FooBar --no-interaction', allowedToFail: true);
+
+                self::assertStringContainsString('composer require api-platform/test --dev', $output);
+                self::assertFileDoesNotExist($runner->getPath('tests/FooBarTest.php'));
+            }),
+        ];
+
         yield 'it_makes_PantherTestCase_type' => [self::getPantherTest()
             ->addExtraDependencies('panther')
             ->run(static function (MakerTestRunner $runner) {
