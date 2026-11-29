@@ -884,6 +884,28 @@ class MakeEntityTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_creates_date_point_fields_from_the_field_option' => [self::createMakeEntityTest()
+            // the "date_point" and "day_point" types are registered when the Clock component is installed
+            ->addExtraDependencies('symfony/clock')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker(
+                    [],
+                    '--no-interaction User --field=registeredAt:date_point? --field=birthday:day_point?'
+                );
+
+                $entity = file_get_contents($runner->getPath('src/Entity/User.php'));
+
+                // Since Symfony 8.2, Doctrine infers the "date_point" type from the property type
+                $registeredAtColumn = $runner->getSymfonyVersion() < 80200 ? "#[ORM\\Column(type: 'date_point', nullable: true)]" : '#[ORM\Column(nullable: true)]';
+
+                self::assertStringContainsString($registeredAtColumn."\n    private ?DatePoint \$registeredAt = null;", $entity);
+                // but not the "day_point" type, which is stored in a DatePoint too
+                self::assertStringContainsString("#[ORM\\Column(type: 'day_point', nullable: true)]\n    private ?DatePoint \$birthday = null;", $entity);
+
+                self::runEntityTest($runner);
+            }),
+        ];
+
         yield 'it_creates_enum_fields_from_the_field_option' => [self::createMakeEntityTest()
             ->run(static function (MakerTestRunner $runner) {
                 self::copyEntity($runner, 'Enum/Role-basic.php');

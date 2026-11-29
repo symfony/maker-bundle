@@ -11,6 +11,7 @@
 
 namespace Symfony\Bundle\MakerBundle\Doctrine;
 
+use Composer\InstalledVersions;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
@@ -26,6 +27,7 @@ use Doctrine\Persistence\Mapping\Driver\MappingDriver;
 use Doctrine\Persistence\Mapping\Driver\MappingDriverChain;
 use Doctrine\Persistence\Mapping\MappingException as PersistenceMappingException;
 use Symfony\Bundle\MakerBundle\Util\ClassNameDetails;
+use Symfony\Component\Clock\DatePoint;
 use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Uid\Uuid;
 
@@ -251,8 +253,19 @@ final class DoctrineHelper
             'float' => Types::FLOAT === $columnType,
             'int' => Types::INTEGER === $columnType,
             'string' => Types::STRING === $columnType,
+            '\\'.DatePoint::class => 'date_point' === $columnType && self::isDatePointTypeInferred(),
             default => false,
         };
+    }
+
+    /**
+     * Since Symfony 8.2, the Doctrine bridge registers a typed field mapper
+     * that maps the DatePoint properties to the "date_point" type.
+     */
+    private static function isDatePointTypeInferred(): bool
+    {
+        return InstalledVersions::isInstalled('symfony/doctrine-bridge')
+            && version_compare(InstalledVersions::getVersion('symfony/doctrine-bridge') ?? '', '8.2', '>=');
     }
 
     public static function getPropertyTypeForColumn(string $columnType): ?string
