@@ -40,6 +40,7 @@ use Symfony\Bundle\MakerBundle\Maker\MakeVoter;
 use Symfony\Bundle\MakerBundle\Maker\MakeWebhook;
 use Symfony\Bundle\MakerBundle\Maker\Security\MakeCustomAuthenticator;
 use Symfony\Bundle\MakerBundle\Maker\Security\MakeFormLogin;
+use Symfony\Bundle\MakerBundle\Maker\Security\MakeOidcLogin;
 
 return static function (ContainerConfigurator $container) {
     $services = $container->services();
@@ -193,6 +194,16 @@ return static function (ContainerConfigurator $container) {
             service('maker.file_manager'),
             service('maker.security_config_updater'),
             service('maker.security_controller_builder'),
+        ])
+        ->tag('maker.command');
+
+    $services->set('maker.maker.make_oidc_login', MakeOidcLogin::class)
+        ->args([
+            service('maker.file_manager'),
+            service('maker.security_config_updater'),
+            service('maker.security_controller_builder'),
+            service('maker.user_class_builder'),
+            service('maker.entity_class_generator'),
         ])
         ->tag('maker.command');
 
