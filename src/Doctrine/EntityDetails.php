@@ -13,6 +13,9 @@ namespace Symfony\Bundle\MakerBundle\Doctrine;
 
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\TimeType;
 
 /**
  * @author Sadicov Vladimir <sadikoff@gmail.com>
@@ -62,12 +65,29 @@ final class EntityDetails
         }
 
         foreach ($this->metadata->fieldMappings as $fieldName => $fieldMapping) {
-            $propType = DoctrineHelper::getPropertyTypeForColumn($fieldMapping['type']);
+            $columnType = $fieldMapping['type'];
+            $propType = DoctrineHelper::getPropertyTypeForColumn($columnType);
             if (($propType === '\\'.\DateTimeImmutable::class)
                 || ($propType === '\\'.\DateTimeInterface::class)) {
                 $fieldsWithTypes[$fieldName] = [
                     'type' => null,
                     'options_code' => "'widget' => 'single_text'",
+                ];
+            }
+
+            // The form type guessers do not know the types that store a DatePoint: they fall back to a text field,
+            // or to a date and time whatever the column stores since Symfony 8.2.
+            $datePointFormType = match ($columnType) {
+                'date_point' => DateTimeType::class,
+                'day_point' => DateType::class,
+                'time_point' => TimeType::class,
+                default => null,
+            };
+
+            if (null !== $datePointFormType) {
+                $fieldsWithTypes[$fieldName] = [
+                    'type' => $datePointFormType,
+                    'options_code' => "'input' => 'date_point',\n                'widget' => 'single_text',",
                 ];
             }
         }

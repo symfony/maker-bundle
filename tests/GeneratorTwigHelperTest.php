@@ -92,6 +92,27 @@ class GeneratorTwigHelperTest extends TestCase
             'entity.normal ? entity.normal|date(\'H:i:s\') : \'\'',
         ];
 
+        yield 'normal_date_point' => [
+            'entity',
+            'normal',
+            'date_point',
+            'entity.normal ? entity.normal|date(\'Y-m-d H:i:s\') : \'\'',
+        ];
+
+        yield 'normal_day_point' => [
+            'entity',
+            'normal',
+            'day_point',
+            'entity.normal ? entity.normal|date(\'Y-m-d\') : \'\'',
+        ];
+
+        yield 'normal_time_point' => [
+            'entity',
+            'normal',
+            'time_point',
+            'entity.normal ? entity.normal|date(\'H:i:s\') : \'\'',
+        ];
+
         yield 'normal_array' => [
             'entity',
             'normal',
