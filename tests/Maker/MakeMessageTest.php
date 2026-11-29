@@ -134,6 +134,50 @@ class MakeMessageTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_generates_message_with_transport_of_the_recipe_non_interactively' => [self::createMakeMessageTest()
+            ->run(static function (MakerTestRunner $runner) {
+                // the recipe configures the "sync" transport: under "framework.messenger" before Symfony 8.2, under "messenger" since then
+                $output = $runner->runMaker([], 'SendWelcomeEmail --no-interaction --transport=sync');
+
+                self::assertStringContainsString('Success', $output);
+
+                self::runMessageTest($runner, 'it_generates_message_with_transport.php');
+
+                $messageContents = file_get_contents($runner->getPath('src/Message/SendWelcomeEmail.php'));
+
+                self::assertStringContainsString("#[AsMessage('sync')]", $messageContents);
+            }),
+        ];
+
+        yield 'it_generates_message_with_transport_under_the_messenger_key' => [self::createMakeMessageTest()
+            // the Messenger component has its own configuration key since Symfony 8.2
+            ->addRequiredPackageVersion('symfony/framework-bundle', '>=8.2')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/messenger.yaml',
+                    <<<EOF
+                        messenger:
+                            transports:
+                                async: 'sync://'
+                                async_high_priority: 'sync://'
+                        EOF
+                );
+
+                $output = $runner->runMaker([
+                    'SendWelcomeEmail',
+                    2,
+                ]);
+
+                self::assertStringContainsString('Success', $output);
+
+                self::runMessageTest($runner, 'it_generates_message_with_transport.php');
+
+                $messageContents = file_get_contents($runner->getPath('src/Message/SendWelcomeEmail.php'));
+
+                self::assertStringContainsString("#[AsMessage('async_high_priority')]", $messageContents);
+            }),
+        ];
+
         yield 'it_rejects_unknown_transport_non_interactively' => [self::createMakeMessageTest()
             ->run(static function (MakerTestRunner $runner) {
                 self::configureTransports($runner);

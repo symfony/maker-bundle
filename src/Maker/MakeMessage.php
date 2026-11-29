@@ -167,10 +167,15 @@ final class MakeMessage extends AbstractMaker
             return [];
         }
 
-        if (!isset($messengerData['framework']['messenger']['transports'])) {
-            return [];
+        $transports = [];
+
+        // Since Symfony 8.2, Messenger is configured under its own root key: "framework.messenger" is an alias of it
+        foreach ([$messengerData['messenger'] ?? null, $messengerData['framework']['messenger'] ?? null] as $messengerConfig) {
+            if (\is_array($messengerConfig['transports'] ?? null)) {
+                $transports += $messengerConfig['transports'];
+            }
         }
 
-        return array_keys($messengerData['framework']['messenger']['transports']);
+        return array_keys($transports);
     }
 }
