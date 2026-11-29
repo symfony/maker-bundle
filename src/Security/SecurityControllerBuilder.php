@@ -67,11 +67,20 @@ final class SecurityControllerBuilder
         $manipulator->addMethodBuilder($loginMethodBuilder);
     }
 
-    public function addLogoutMethod(ClassSourceManipulator $manipulator): void
+    /**
+     * @param bool $postOnly Whether the route only accepts the POST method, for a logout that is triggered by a form
+     */
+    public function addLogoutMethod(ClassSourceManipulator $manipulator, bool $postOnly = false): void
     {
         $logoutMethodBuilder = $manipulator->createMethodBuilder('logout', 'void', false);
 
-        $logoutMethodBuilder->addAttribute($manipulator->buildAttributeNode(Route::class, ['path' => '/logout', 'name' => 'app_logout']));
+        $routeOptions = ['path' => '/logout', 'name' => 'app_logout'];
+
+        if ($postOnly) {
+            $routeOptions['methods'] = ['POST'];
+        }
+
+        $logoutMethodBuilder->addAttribute($manipulator->buildAttributeNode(Route::class, $routeOptions));
 
         $manipulator->addUseStatementIfNecessary(Route::class);
         $manipulator->addMethodBody($logoutMethodBuilder, <<<'CODE'
