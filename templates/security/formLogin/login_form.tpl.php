@@ -3,12 +3,21 @@
 {% block title %}Log in!{% endblock %}
 
 {% block body %}
+<?php if ($logout_setup && $logout_with_button): ?>
+    {% if app.user %}
+        <div class="mb-3">
+            You are logged in as {{ app.user.userIdentifier }}.
+            {{ logout_button('Logout') }}
+        </div>
+    {% endif %}
+
+<?php endif; ?>
     <form method="post">
         {% if error %}
             <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
         {% endif %}
 
-<?php if ($logout_setup): ?>
+<?php if ($logout_setup && !$logout_with_button): ?>
         {% if app.user %}
             <div class="mb-3">
                 You are logged in as {{ app.user.userIdentifier }}, <a href="{{ logout_path() }}">Logout</a>

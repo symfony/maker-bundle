@@ -6,4 +6,7 @@ questions asked when running <info>%command.name%</info>.
 
 This will also update your <info>security.yaml</info> for the new authenticator.
 
+Since Symfony 8.2, users log out with the form rendered by the <info>logout_button()</info>
+Twig function, and the logout route only accepts POST requests.
+
 <info>php %command.full_name%</info>

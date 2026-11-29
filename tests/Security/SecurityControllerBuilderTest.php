@@ -35,6 +35,19 @@ class SecurityControllerBuilderTest extends TestCase
         );
     }
 
+    public function testLogoutMethodWithPostOnly()
+    {
+        $builder = new SecurityControllerBuilder();
+        $csm = $this->getClassSourceManipulator();
+
+        $builder->addLogoutMethod($csm, true);
+
+        $this->assertStringEqualsFile(
+            \sprintf('%s/%s', $this->expectedBasePath, 'SecurityController_logout_post.php'),
+            $csm->getSourceCode()
+        );
+    }
+
     public function testLoginAndLogoutMethod()
     {
         $builder = new SecurityControllerBuilder();
