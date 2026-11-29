@@ -34,6 +34,9 @@ class MakeVoterTest extends MakerTestCase
                     ]
                 );
 
+                // the deprecations of PHP itself, such as passing null to a string function
+                self::assertDoesNotMatchRegularExpression('/^\[\w+\] Deprecated: /m', $runner->getExecutedMakerProcess()->getErrorOutput());
+
                 $expectedVoterPath = \dirname(__DIR__).'/fixtures/make-voter/expected/FooBarVoter.php';
                 $generatedVoter = $runner->getPath('src/Security/Voter/FooBarVoter.php');
 
