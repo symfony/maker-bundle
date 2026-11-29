@@ -125,6 +125,30 @@ class MakeCrudTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_generates_crud_for_an_identifier_that_is_not_named_id' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-crud/SweetFood-custom-identifier.php',
+                    'src/Entity/SweetFood.php'
+                );
+
+                $runner->runMaker([], '--no-interaction SweetFood --with-tests');
+
+                $controller = file_get_contents($runner->getPath('src/Controller/SweetFoodController.php'));
+
+                // the parameter is mapped to the argument of the action: only "id" is looked up as the identifier,
+                // and Symfony 8.0 no longer guesses which field of the entity another parameter stands for
+                self::assertStringContainsString("#[Route('/{reference:sweetFood}', name: 'app_sweet_food_show', methods: ['GET'])]", $controller);
+                self::assertStringContainsString("#[Route('/{reference:sweetFood}/edit', name: 'app_sweet_food_edit', methods: ['GET', 'POST'])]", $controller);
+                self::assertStringContainsString("#[Route('/{reference:sweetFood}', name: 'app_sweet_food_delete', methods: ['POST'])]", $controller);
+
+                self::assertStringContainsString('$fixture->getReference()', file_get_contents($runner->getPath('tests/Controller/SweetFoodControllerTest.php')));
+
+                // runs the generated test too
+                self::runCrudTest($runner, 'it_generates_basic_crud.php');
+            }),
+        ];
+
         yield 'it_generates_crud_with_tests' => [self::buildMakerTest()
             ->addExtraDependencies('symfony/test-pack')
             ->run(static function (MakerTestRunner $runner) {

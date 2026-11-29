@@ -180,6 +180,11 @@ final class MakeCrud extends AbstractMaker
         $routeName = Str::asRouteName($controllerClassDetails->getRelativeNameWithoutSuffix());
         $templatesPath = Str::asFilePath($controllerClassDetails->getRelativeNameWithoutSuffix());
 
+        $entityIdentifier = $entityDoctrineDetails->getIdentifier();
+        // An "id" route parameter is looked up as the identifier of the entity. Any other parameter has to be mapped
+        // to the argument of the action: Symfony 8.0 no longer guesses which field of the entity it stands for.
+        $entityRouteParameter = 'id' === $entityIdentifier ? 'id' : \sprintf('%s:%s', $entityIdentifier, $entityVarSingular);
+
         if (EntityManagerInterface::class !== $repositoryClassName) {
             $controllerClassData->addUseStatement(EntityManagerInterface::class);
         }
@@ -198,7 +203,8 @@ final class MakeCrud extends AbstractMaker
                 'entity_twig_var_plural' => $entityTwigVarPlural,
                 'entity_var_singular' => $entityVarSingular,
                 'entity_twig_var_singular' => $entityTwigVarSingular,
-                'entity_identifier' => $entityDoctrineDetails->getIdentifier(),
+                'entity_identifier' => $entityIdentifier,
+                'entity_route_parameter' => $entityRouteParameter,
                 'use_csrf_attribute' => self::useCsrfAttribute($controllerClassData),
             ],
                 $repositoryVars
@@ -215,13 +221,13 @@ final class MakeCrud extends AbstractMaker
             '_delete_form' => [
                 'route_name' => $routeName,
                 'entity_twig_var_singular' => $entityTwigVarSingular,
-                'entity_identifier' => $entityDoctrineDetails->getIdentifier(),
+                'entity_identifier' => $entityIdentifier,
             ],
             '_form' => [],
             'edit' => [
                 'entity_class_name' => $entityClassDetails->getShortName(),
                 'entity_twig_var_singular' => $entityTwigVarSingular,
-                'entity_identifier' => $entityDoctrineDetails->getIdentifier(),
+                'entity_identifier' => $entityIdentifier,
                 'route_name' => $routeName,
                 'templates_path' => $templatesPath,
             ],
@@ -229,7 +235,7 @@ final class MakeCrud extends AbstractMaker
                 'entity_class_name' => $entityClassDetails->getShortName(),
                 'entity_twig_var_plural' => $entityTwigVarPlural,
                 'entity_twig_var_singular' => $entityTwigVarSingular,
-                'entity_identifier' => $entityDoctrineDetails->getIdentifier(),
+                'entity_identifier' => $entityIdentifier,
                 'entity_fields' => $entityDoctrineDetails->getDisplayFields(),
                 'route_name' => $routeName,
             ],
@@ -241,7 +247,7 @@ final class MakeCrud extends AbstractMaker
             'show' => [
                 'entity_class_name' => $entityClassDetails->getShortName(),
                 'entity_twig_var_singular' => $entityTwigVarSingular,
-                'entity_identifier' => $entityDoctrineDetails->getIdentifier(),
+                'entity_identifier' => $entityIdentifier,
                 'entity_fields' => $entityDoctrineDetails->getDisplayFields(),
                 'route_name' => $routeName,
                 'templates_path' => $templatesPath,
@@ -282,6 +288,7 @@ final class MakeCrud extends AbstractMaker
                     'entity_full_class_name' => $entityClassDetails->getFullName(),
                     'entity_class_name' => $entityClassDetails->getShortName(),
                     'entity_var_singular' => $entityVarSingular,
+                    'entity_identifier' => $entityIdentifier,
                     'route_path' => Str::asRoutePath($controllerClassDetails->getRelativeNameWithoutSuffix()),
                     'route_name' => $routeName,
                     'form_fields' => $entityDoctrineDetails->getFormFields(),
