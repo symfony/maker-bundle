@@ -334,7 +334,43 @@ class MakeRegistrationFormTest extends MakerTestCase
 
                 self::assertStringContainsString('private bool $isVerified = false', $userContents);
 
+                $controller = file_get_contents($runner->getPath('src/Controller/RegistrationController.php'));
+                self::assertStringContainsString('#[MapQueryParameter] ?string $id = null', $controller);
+
                 self::runRegistrationTest($runner, 'it_generates_registration_form_with_verification.php');
+            }),
+        ];
+
+        yield 'it_generates_registration_form_with_verification_of_the_logged_in_user' => [self::createRegistrationFormTest()
+            // needed for NotCompromisedPassword
+            ->addExtraDependencies('symfony/http-client')
+            ->addExtraDependencies('symfonycasts/verify-email-bundle')
+            // needed for internal functional test
+            ->addExtraDependencies('symfony/web-profiler-bundle', 'mailer')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/mailer.yaml',
+                    Yaml::dump(['framework' => [
+                        'mailer' => ['dsn' => 'null://null'],
+                    ]])
+                );
+
+                self::makeUser($runner);
+
+                $output = $runner->runMaker(
+                    [],
+                    '--no-interaction --redirect-route=app_anonymous --verify-email --with-tests'
+                    .' --from-email-address=jr@rushlow.dev --from-email-name=SymfonyCasts'
+                );
+
+                self::assertStringContainsString('Success', $output);
+
+                $controller = file_get_contents($runner->getPath('src/Controller/RegistrationController.php'));
+                self::assertStringContainsString("#[IsGranted('IS_AUTHENTICATED_FULLY')]", $controller);
+                self::assertStringContainsString('#[CurrentUser] User $user', $controller);
+
+                // the generated test logs the user in before following the link, this one checks it is required
+                self::runRegistrationTest($runner, 'it_generates_registration_form_with_verification_of_the_logged_in_user.php');
             }),
         ];
 

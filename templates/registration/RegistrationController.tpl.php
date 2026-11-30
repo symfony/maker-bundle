@@ -56,13 +56,12 @@ class <?= $class_name; ?> extends AbstractController
 <?php if ($will_verify_email): ?>
 
 <?= $generator->generateRouteForControllerMethod('/verify/email', 'app_verify_email') ?>
-    public function verifyUserEmail(Request $request<?php if ($translator_available): ?>, TranslatorInterface $translator<?php endif ?><?= $verify_email_anonymously ? sprintf(', %s %s', $repository_class_name, $repository_var) : null ?>): Response
-    {
 <?php if (!$verify_email_anonymously): ?>
-        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
-<?php else: ?>
-        $id = $request->query->get('id');
-
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+<?php endif; ?>
+    public function verifyUserEmail(Request $request<?php if ($translator_available): ?>, TranslatorInterface $translator<?php endif ?><?= $verify_email_anonymously ? sprintf(', %s %s, #[MapQueryParameter] ?string $id = null', $repository_class_name, $repository_var) : sprintf(', #[CurrentUser] %s $user', $user_class_name) ?>): Response
+    {
+<?php if ($verify_email_anonymously): ?>
         if (null === $id) {
             return $this->redirectToRoute('app_register');
         }
@@ -78,14 +77,10 @@ class <?= $class_name; ?> extends AbstractController
         if (null === $user) {
             return $this->redirectToRoute('app_register');
         }
-<?php endif; ?>
 
+<?php endif; ?>
         // validate email confirmation link, sets User::isVerified=true and persists
         try {
-<?php if (!$verify_email_anonymously): ?>
-            /** @var <?= $user_class_name ?> $user */
-            $user = $this->getUser();
-<?php endif; ?>
             $this->emailVerifier->handleEmailConfirmation($request, $user);
         } catch (VerifyEmailExceptionInterface $exception) {
             $this->addFlash('verify_email_error', <?php if ($translator_available): ?>$translator->trans($exception->getReason(), [], 'VerifyEmailBundle')<?php else: ?>$exception->getReason()<?php endif ?>);
