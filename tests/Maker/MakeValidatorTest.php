@@ -44,6 +44,14 @@ class MakeValidatorTest extends MakerTestCase
                 $generatedVoter = $runner->getPath('src/Validator/FooBar.php');
 
                 self::assertSame(file_get_contents($expectedVoterPath), file_get_contents($generatedVoter));
+
+                // validates a value with the generated constraint, which must not trigger any deprecation
+                $runner->copy(
+                    'make-validator/tests/it_makes_validator.php',
+                    'tests/GeneratedValidatorTest.php'
+                );
+
+                $runner->runTests();
             }),
         ];
     }
