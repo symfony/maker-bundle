@@ -86,6 +86,7 @@ final class MakeOidcLogin extends AbstractMaker
     private const GENERIC_CLIENT_AUTHENTICATIONS = ['client_secret_basic', 'private_key_jwt', 'client_secret_jwt', 'client_secret_post'];
     private const INTERACTIVE_AUTHENTICATORS = ['form_login', 'form_login_ldap', 'json_login', 'json_login_ldap', 'http_basic', 'http_basic_ldap', 'login_link', 'custom_authenticator', 'custom_authenticators', 'oidc_login'];
     private const DEFAULT_APP_URL = 'https://localhost:8000';
+    private const FORM_POST_RELAY = 'Symfony\Component\Security\Http\Firewall\OidcCallbackRelayListener';
     private const TEST_PROVIDER_URI = 'https://provider.example.com';
     private const TEST_CLIENT_ID = 'test-client';
 
@@ -208,7 +209,7 @@ final class MakeOidcLogin extends AbstractMaker
         }
 
         if (!$input->getOption('form-post') && (null === $provider || $provider->supportsFormPost())) {
-            $input->setOption('form-post', $io->confirm('Receive the authorization response by POST (form_post)?', null !== $provider));
+            $input->setOption('form-post', $io->confirm('Receive the authorization response by POST (form_post)?', null !== $provider && class_exists(self::FORM_POST_RELAY)));
         }
 
         if (!$input->getOption('refresh-access-token') && (null === $provider || $provider->supportsRefreshTokens())) {
@@ -571,7 +572,7 @@ final class MakeOidcLogin extends AbstractMaker
         $this->writeSuccessMessage($io);
 
         $io->text('Next:');
-        $io->text($this->getNextSteps($provider?->getIssuer(), $registration, $appUrl ?: 'https://your-domain', $clientAuthentication, $signingKey, null !== $userClassNameDetails ? $userClassNameDetails->getShortName() : null, $endSession, $backchannelLogout));
+        $io->text($this->getNextSteps($provider?->getIssuer(), $registration, $appUrl ?: 'https://your-domain', $clientAuthentication, $signingKey, null !== $userClassNameDetails ? $userClassNameDetails->getShortName() : null, $formPost, $endSession, $backchannelLogout));
     }
 
     /**
@@ -666,7 +667,7 @@ final class MakeOidcLogin extends AbstractMaker
      *
      * @return list<string>
      */
-    private function getNextSteps(?string $issuer, ?array $registration, string $appUrl, string $clientAuthentication, ?JWK $signingKey, ?string $userShortName, bool $endSession, bool $backchannelLogout): array
+    private function getNextSteps(?string $issuer, ?array $registration, string $appUrl, string $clientAuthentication, ?JWK $signingKey, ?string $userShortName, bool $formPost, bool $endSession, bool $backchannelLogout): array
     {
         $steps = [];
 
@@ -693,6 +694,10 @@ final class MakeOidcLogin extends AbstractMaker
 
         if (null !== $userShortName) {
             $steps[] = \sprintf('Run <comment>make:migration</comment> to create the table of the <info>%s</info> entity.', $userShortName);
+        }
+
+        if ($formPost && !class_exists(self::FORM_POST_RELAY)) {
+            $steps[] = 'SecurityBundle 8.2 loses the session when a provider on another site posts the <info>form_post</info> response: set <info>framework.session.cookie_samesite</info> to <info>none</info> then, or remove <info>response_mode</info>.';
         }
 
         if ($backchannelLogout) {

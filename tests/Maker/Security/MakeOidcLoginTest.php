@@ -152,6 +152,11 @@ class MakeOidcLoginTest extends MakerTestCase
                     $output = $runner->runMaker([], \sprintf('--no-interaction --provider-uri=%s/full --user-entity=User --form-post --refresh-access-token --dpop --end-session --backchannel-logout --register --with-tests', $baseUrl), envVars: ['OIDC_INITIAL_ACCESS_TOKEN' => 'initial-token']);
 
                     self::assertStringContainsString('as the client registered-client, for https://localhost:8000 only', $output);
+                    if (80300 > $runner->getSymfonyVersion()) {
+                        self::assertStringContainsString('cookie_samesite', $output);
+                    } else {
+                        self::assertStringNotContainsString('cookie_samesite', $output);
+                    }
 
                     $oidcLogin = $runner->readYaml('config/packages/security.yaml')['security']['firewalls']['main']['oidc_login'];
                     self::assertSame(['private_key_jwt' => ['key' => '%env(OIDC_CLIENT_SIGNING_KEY)%', 'algorithm' => 'ES256']], $oidcLogin['client_authentication']);
@@ -225,6 +230,41 @@ class MakeOidcLoginTest extends MakerTestCase
 
                 self::assertStringContainsString('must be an origin over HTTPS', $output);
                 self::assertArrayNotHasKey('oidc_login', $runner->readYaml('config/packages/security.yaml')['security']['firewalls']['main']);
+            }),
+        ];
+
+        yield 'defaults_to_the_strongest_settings_the_provider_announces' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                self::skipBelowSymfony82($runner);
+
+                self::withProvider(static function (string $baseUrl) use ($runner) {
+                    $runner->runMaker([
+                        '', // controller name
+                        $baseUrl.'/full', // issuer of the provider
+                        '', // client authentication
+                        '', // form_post
+                        '', // refresh the access token
+                        '', // DPoP
+                        '', // logout
+                        '', // log out of the provider
+                        '', // back-channel logout
+                        'n', // register the client
+                        'n', // tests
+                    ]);
+
+                    $oidcLogin = $runner->readYaml('config/packages/security.yaml')['security']['firewalls']['main']['oidc_login'];
+                    self::assertSame(['private_key_jwt' => ['key' => '%env(OIDC_CLIENT_SIGNING_KEY)%', 'algorithm' => 'ES256']], $oidcLogin['client_authentication']);
+                    self::assertSame(['key' => '%env(OIDC_DPOP_KEY)%', 'algorithm' => 'ES256'], $oidcLogin['dpop']);
+                    self::assertArrayNotHasKey('refresh_access_token', $oidcLogin);
+                    self::assertTrue($oidcLogin['enable_end_session']);
+                    self::assertTrue($oidcLogin['backchannel_logout']);
+
+                    if (80300 > $runner->getSymfonyVersion()) {
+                        self::assertArrayNotHasKey('authorization_params', $oidcLogin);
+                    } else {
+                        self::assertSame(['response_mode' => 'form_post'], $oidcLogin['authorization_params']);
+                    }
+                });
             }),
         ];
 
