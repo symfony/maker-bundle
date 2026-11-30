@@ -49,16 +49,16 @@ class MakeWebhookTest extends MakerTestCase
                     self::assertStringContainsString($expectedContent, file_get_contents($path));
                 }
 
-                $securityConfig = $runner->readYaml('config/packages/webhook.yaml');
+                $routing = self::getRouting($runner);
 
                 self::assertEquals(
                     'App\\Webhook\\RemoteServiceRequestParser',
-                    $securityConfig['framework']['webhook']['routing']['remote_service']['service']
+                    $routing['remote_service']['service']
                 );
 
                 self::assertEquals(
                     'your_secret_here',
-                    $securityConfig['framework']['webhook']['routing']['remote_service']['secret']
+                    $routing['remote_service']['secret']
                 );
             }),
         ];
@@ -71,11 +71,26 @@ class MakeWebhookTest extends MakerTestCase
                 self::assertFileExists($runner->getPath('src/Webhook/RemoteServiceRequestParser.php'));
                 self::assertFileExists($runner->getPath('src/RemoteEvent/RemoteServiceWebhookConsumer.php'));
 
-                $webhookConfig = $runner->readYaml('config/packages/webhook.yaml');
+                self::assertEquals(
+                    'App\\Webhook\\RemoteServiceRequestParser',
+                    self::getRouting($runner)['remote_service']['service']
+                );
+            }),
+        ];
+
+        yield 'it_makes_webhook_without_config_file' => [self::buildMakerTest()
+            ->addExtraDependencies('symfony/webhook')
+            ->run(static function (MakerTestRunner $runner) {
+                // the recipe creates this file since Symfony 8.2
+                $runner->deleteFile('config/packages/webhook.yaml');
+
+                $output = $runner->runMaker([], 'remote_service --no-interaction');
+
+                self::assertStringContainsString('Success', $output);
 
                 self::assertEquals(
                     'App\\Webhook\\RemoteServiceRequestParser',
-                    $webhookConfig['framework']['webhook']['routing']['remote_service']['service']
+                    self::getRouting($runner)['remote_service']['service']
                 );
             }),
         ];
@@ -146,6 +161,39 @@ class MakeWebhookTest extends MakerTestCase
                 self::assertEquals(
                     'your_secret_here',
                     $securityConfig['framework']['webhook']['routing']['another_remote_service']['secret']
+                );
+            }),
+        ];
+
+        yield 'it_makes_webhook_with_prior_webhook_under_the_webhook_key' => [self::buildMakerTest()
+            ->addExtraDependencies('symfony/webhook')
+            // the Webhook component has its own configuration key since Symfony 8.2
+            ->addRequiredPackageVersion('symfony/framework-bundle', '>=8.2')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy('make-webhook/webhook_root_key.yaml', 'config/packages/webhook.yaml');
+                $runner->copy('make-webhook/RemoteServiceRequestParser.php', 'src/Webhook/RemoteServiceRequestParser.php');
+                $runner->copy('make-webhook/RemoteServiceWebhookConsumer.php', 'src/RemoteEvent/RemoteServiceWebhookConsumer.php');
+
+                $output = $runner->runMaker([], 'another_remote_service --no-interaction');
+
+                self::assertStringContainsString('Success', $output);
+
+                self::assertSame(
+                    [
+                        'webhook' => [
+                            'routing' => [
+                                'remote_service' => [
+                                    'service' => 'App\\Webhook\\RemoteServiceRequestParser',
+                                    'secret' => '%env(REMOTE_SERVICE_WEBHOOK_SECRET)%',
+                                ],
+                                'another_remote_service' => [
+                                    'service' => 'App\\Webhook\\AnotherRemoteServiceRequestParser',
+                                    'secret' => 'your_secret_here',
+                                ],
+                            ],
+                        ],
+                    ],
+                    $runner->readYaml('config/packages/webhook.yaml')
                 );
             }),
         ];
@@ -328,5 +376,22 @@ class MakeWebhookTest extends MakerTestCase
                 }
             }),
         ];
+    }
+
+    /**
+     * @return array<string, array{service: string, secret: string}>
+     */
+    private static function getRouting(MakerTestRunner $runner): array
+    {
+        $config = $runner->readYaml('config/packages/webhook.yaml');
+
+        if ($runner->getSymfonyVersion() < 80200) {
+            return $config['framework']['webhook']['routing'];
+        }
+
+        // Since Symfony 8.2, the Webhook component is configured under its own root key
+        self::assertArrayNotHasKey('framework', $config);
+
+        return $config['webhook']['routing'];
     }
 }

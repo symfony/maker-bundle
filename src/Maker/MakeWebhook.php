@@ -48,6 +48,7 @@ use Symfony\Component\RemoteEvent\Consumer\ConsumerInterface;
 use Symfony\Component\RemoteEvent\RemoteEvent;
 use Symfony\Component\Webhook\Client\AbstractRequestParser;
 use Symfony\Component\Webhook\Exception\RejectWebhookException;
+use Symfony\Component\Webhook\WebhookBundle;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -209,7 +210,10 @@ final class MakeWebhook extends AbstractMaker implements InputAwareMakerInterfac
 
     private function addToYamlConfig(string $webhookName, ClassData $requestParserClassData): void
     {
-        $yamlConfig = Yaml::dump(['framework' => ['webhook' => ['routing' => []]]], 4, 2);
+        // Since Symfony 8.2, the Webhook component is configured under its own root key: "framework.webhook" is an alias of it
+        $hasRootKey = class_exists(WebhookBundle::class);
+
+        $yamlConfig = Yaml::dump($hasRootKey ? ['webhook' => ['routing' => []]] : ['framework' => ['webhook' => ['routing' => []]]], 4, 2);
         if ($this->fileManager->fileExists(self::WEBHOOK_CONFIG_PATH)) {
             $yamlConfig = $this->fileManager->getFileContents(self::WEBHOOK_CONFIG_PATH);
         }
@@ -217,14 +221,22 @@ final class MakeWebhook extends AbstractMaker implements InputAwareMakerInterfac
         $this->ysm = new YamlSourceManipulator($yamlConfig);
         $arrayConfig = $this->ysm->getData();
 
-        if (\array_key_exists($webhookName, $arrayConfig['framework']['webhook']['routing'] ?? [])) {
+        if (\array_key_exists($webhookName, $arrayConfig['webhook']['routing'] ?? []) || \array_key_exists($webhookName, $arrayConfig['framework']['webhook']['routing'] ?? [])) {
             throw new \InvalidArgumentException('A webhook with this name already exists.');
         }
 
-        $arrayConfig['framework']['webhook']['routing'][$webhookName] = [
+        $routing = [
             'service' => $requestParserClassData->getFullClassName(),
             'secret' => 'your_secret_here',
         ];
+
+        // a file that already configures the component keeps its key: the one of the recipe, or the one of a previous webhook
+        if (\array_key_exists('webhook', $arrayConfig) || ($hasRootKey && !isset($arrayConfig['framework']['webhook']))) {
+            $arrayConfig['webhook']['routing'][$webhookName] = $routing;
+        } else {
+            $arrayConfig['framework']['webhook']['routing'][$webhookName] = $routing;
+        }
+
         $this->ysm->setData(
             $arrayConfig
         );
