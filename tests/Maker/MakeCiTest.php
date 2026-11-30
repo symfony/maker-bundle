@@ -232,6 +232,6 @@ final class MakeCiTest extends MakerTestCase
         }
 
         $runner->copy('make-ci/schemas/'.$schema, 'var/schemas/'.$schema);
-        $runner->runProcess(\sprintf('php bin/console lint:yaml %s --check-schema=var/schemas/%s', $file, $schema));
+        $runner->runProcess(\sprintf('php bin/console lint:yaml %s --schema=var/schemas/%s', $file, $schema));
     }
 }
