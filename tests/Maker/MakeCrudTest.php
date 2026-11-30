@@ -346,6 +346,31 @@ class MakeCrudTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_generates_crud_with_date_point_fields' => [self::buildMakerTest()
+            // the "date_point", "day_point" and "time_point" types are registered when the Clock component is installed
+            ->addExtraDependencies('symfony/clock')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runConsole('make:entity', [], '--no-interaction SweetFood --field=title:string --field=bakedAt:date_point --field=bestBefore:day_point --field=servedAt:time_point');
+
+                $runner->runMaker([], '--no-interaction SweetFood');
+
+                $form = file_get_contents($runner->getPath('src/Form/SweetFoodType.php'));
+
+                // the form type guessers do not know these types: each one gets the field that matches what it stores
+                self::assertStringContainsString("->add('bakedAt', DateTimeType::class, [\n                'input' => 'date_point',", $form);
+                self::assertStringContainsString("->add('bestBefore', DateType::class, [\n                'input' => 'date_point',", $form);
+                self::assertStringContainsString("->add('servedAt', TimeType::class, [\n                'input' => 'date_point',", $form);
+
+                $index = file_get_contents($runner->getPath('templates/sweet_food/index.html.twig'));
+
+                self::assertStringContainsString("{{ sweet_food.bakedAt ? sweet_food.bakedAt|date('Y-m-d H:i:s') : '' }}", $index);
+                self::assertStringContainsString("{{ sweet_food.bestBefore ? sweet_food.bestBefore|date('Y-m-d') : '' }}", $index);
+                self::assertStringContainsString("{{ sweet_food.servedAt ? sweet_food.servedAt|date('H:i:s') : '' }}", $index);
+
+                self::runCrudTest($runner, 'it_generates_crud_with_date_point_fields.php');
+            }),
+        ];
+
         yield 'it_generates_crud_with_no_base_template' => [self::buildMakerTest()
             ->run(static function (MakerTestRunner $runner) {
                 $runner->copy(
