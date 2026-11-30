@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Maker;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\EventRegistry;
+use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
 use Symfony\Bundle\MakerBundle\Str;
@@ -37,7 +38,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final class MakeListener extends AbstractMaker
 {
     private const ALL_TYPES = ['Listener', 'Subscriber'];
-    private bool $isSubscriber = false;
 
     public function __construct(private readonly EventRegistry $eventRegistry)
     {
@@ -88,10 +88,6 @@ final class MakeListener extends AbstractMaker
             $input->setArgument('name', $name.$classToGenerate);
         }
 
-        if (str_ends_with($input->getArgument('name'), 'Subscriber')) {
-            $this->isSubscriber = true;
-        }
-
         if (!$input->getArgument('event')) {
             $events = $this->eventRegistry->getAllActiveEvents();
 
@@ -139,7 +135,21 @@ final class MakeListener extends AbstractMaker
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
-        if ($this->isSubscriber) {
+        // both are only asked for in interactive mode
+        if (!$input->getArgument('name') || !$input->getArgument('event')) {
+            throw new RuntimeCommandException('Pass the name of the class and the event to listen to, e.g. "make:listener ExceptionListener kernel.exception".');
+        }
+
+        /* @deprecated remove the following block when removing make:subscriber */
+        if (!$input->isInteractive()) {
+            // interact() calls it in interactive mode
+            $this->handleDeprecatedMakerCommands($input, $io);
+        }
+
+        // without a suffix, the name gets a listener, the default answer of interact()
+        $isSubscriber = str_ends_with($input->getArgument('name'), 'Subscriber');
+
+        if ($isSubscriber) {
             $useStatements = new UseStatementGenerator([
                 EventSubscriberInterface::class,
             ]);
@@ -163,7 +173,7 @@ final class MakeListener extends AbstractMaker
             $useStatements->addUseStatement($eventFullClassName);
         }
 
-        if ($this->isSubscriber) {
+        if ($isSubscriber) {
             $this->generateSubscriberClass($input, $io, $generator, $useStatements, $event, $eventName, $eventClassName);
         } else {
             $this->generateListenerClass($input, $io, $generator, $useStatements, $event, $eventName, $eventClassName);
