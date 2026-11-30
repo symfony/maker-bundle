@@ -52,12 +52,15 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\Translator;
 use Symfony\Component\Validator\Validation;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -436,7 +439,15 @@ final class MakeRegistrationForm extends AbstractMaker
             ]);
 
             if ($verifyEmailAnonymously) {
-                $useStatements->addUseStatement($userRepoVars['repository_full_class_name']);
+                $useStatements->addUseStatement([
+                    $userRepoVars['repository_full_class_name'],
+                    MapQueryParameter::class,
+                ]);
+            } else {
+                $useStatements->addUseStatement([
+                    CurrentUser::class,
+                    IsGranted::class,
+                ]);
             }
         }
 
