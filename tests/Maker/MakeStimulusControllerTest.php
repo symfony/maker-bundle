@@ -166,6 +166,9 @@ class MakeStimulusControllerTest extends MakerTestCase
                         '',    // end
                     ]);
 
+                // an empty answer ends each list: it must not reach a PHP function that deprecates null arguments
+                self::assertDoesNotMatchRegularExpression('/^\[\w+\] Deprecated: /m', $runner->getExecutedMakerProcess()->getErrorOutput());
+
                 $generatedFilePath = $runner->getPath('assets/controllers/with_targets_values_classes_controller.js');
 
                 self::assertFileExists($generatedFilePath);

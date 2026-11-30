@@ -200,7 +200,7 @@ final class MakeStimulusController extends AbstractMaker
         }
 
         $valueName = $io->ask($questionText, null, static function ($name) use ($values) {
-            if (\array_key_exists($name, $values)) {
+            if (null !== $name && \array_key_exists($name, $values)) {
                 throw new \InvalidArgumentException(\sprintf('The "%s" value already exists.', $name));
             }
 
@@ -259,7 +259,7 @@ final class MakeStimulusController extends AbstractMaker
         }
 
         $className = $io->ask($questionText, validator: static function (?string $name) use ($classes) {
-            if (str_contains($name, ' ')) {
+            if (null !== $name && str_contains($name, ' ')) {
                 throw new \InvalidArgumentException('Class name cannot contain spaces.');
             }
             if (\in_array($name, $classes, true)) {
