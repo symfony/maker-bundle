@@ -15,17 +15,21 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\Doctrine\DoctrineHelper;
+use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
 use Symfony\Bundle\MakerBundle\Renderer\FormTypeRenderer;
 use Symfony\Bundle\MakerBundle\Str;
 use Symfony\Bundle\MakerBundle\Util\ClassDetails;
+use Symfony\Bundle\MakerBundle\Util\ClassNameDetails;
 use Symfony\Bundle\MakerBundle\Validator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Attribute\AsFormType;
 use Symfony\Component\Validator\Validation;
 
 /**
@@ -53,18 +57,38 @@ final class MakeForm extends AbstractMaker
         $command
             ->addArgument('name', InputArgument::OPTIONAL, \sprintf('The name of the form class (e.g. <fg=yellow>%sType</>)', Str::asClassName(Str::getRandomTerm())))
             ->addArgument('bound-class', InputArgument::OPTIONAL, 'The name of Entity or fully qualified model class name that the new form will be bound to (empty for none)')
+            ->addOption('as-form-type', null, InputOption::VALUE_NONE, 'Declare the form on the class given as name with the #[AsFormType] attribute (Symfony 8.2+) instead of generating a form type class')
             ->setHelp($this->getHelpFileContents('MakeForm.txt'))
         ;
 
+        // with --as-form-type, the name is the class to declare the form on: the question is not the same
+        $inputConfig->setArgumentAsNonInteractive('name');
         $inputConfig->setArgumentAsNonInteractive('bound-class');
     }
 
     public function interact(InputInterface $input, ConsoleStyle $io, Command $command): void
     {
+        $entities = $this->entityHelper->getEntitiesForAutocomplete();
+
+        if ($input->getOption('as-form-type')) {
+            if (!$input->getArgument('name')) {
+                $question = new Question('The name of Entity or fully qualified model class name to declare the form on');
+                $question->setValidator(static fn ($answer) => Validator::existsOrNull(Validator::notBlank($answer), $entities));
+                $question->setAutocompleterValues($entities);
+                $question->setMaxAttempts(3);
+
+                $input->setArgument('name', $io->askQuestion($question));
+            }
+
+            return;
+        }
+
+        if (!$input->getArgument('name')) {
+            $input->setArgument('name', $io->ask($command->getDefinition()->getArgument('name')->getDescription(), null, Validator::notBlank(...)));
+        }
+
         if (null === $input->getArgument('bound-class')) {
             $argument = $command->getDefinition()->getArgument('bound-class');
-
-            $entities = $this->entityHelper->getEntitiesForAutocomplete();
 
             $question = new Question($argument->getDescription());
             $question->setValidator(static fn ($answer) => Validator::existsOrNull($answer, $entities));
@@ -77,6 +101,12 @@ final class MakeForm extends AbstractMaker
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
+        if ($input->getOption('as-form-type')) {
+            $this->declareFormOnDataClass($input, $io, $generator);
+
+            return;
+        }
+
         $formClassNameDetails = $generator->createClassNameDetails(
             $input->getArgument('name'),
             'Form\\',
@@ -94,14 +124,7 @@ final class MakeForm extends AbstractMaker
                 'Entity\\'
             );
 
-            $doctrineEntityDetails = $this->entityHelper->createDoctrineDetails($boundClassDetails->getFullName());
-
-            if (null !== $doctrineEntityDetails) {
-                $formFields = $doctrineEntityDetails->getFormFields();
-            } else {
-                $classDetails = new ClassDetails($boundClassDetails->getFullName());
-                $formFields = $classDetails->getFormFields();
-            }
+            $formFields = $this->getFormFields($boundClassDetails);
         }
 
         $this->formTypeRenderer->render(
@@ -118,6 +141,53 @@ final class MakeForm extends AbstractMaker
             'Next: Add fields to your form and start using it.',
             'Find the documentation at <fg=yellow>https://symfony.com/doc/current/forms.html</>',
         ]);
+    }
+
+    /**
+     * Declares the form on the class given as name, which becomes the form type, instead of generating a form type class.
+     */
+    private function declareFormOnDataClass(InputInterface $input, ConsoleStyle $io, Generator $generator): void
+    {
+        if (!class_exists(AsFormType::class)) {
+            throw new RuntimeCommandException('The --as-form-type option requires Symfony 8.2 or higher.');
+        }
+
+        if (!$name = $input->getArgument('name')) {
+            throw new RuntimeCommandException('Pass the class to declare the form on as name, e.g. "make:form SweetFood --as-form-type".');
+        }
+
+        if (null !== $input->getArgument('bound-class')) {
+            throw new RuntimeCommandException('The --as-form-type option declares the form on the class given as name: do not pass a bound class.');
+        }
+
+        $dataClassDetails = $generator->createClassNameDetails($name, 'Entity\\');
+
+        Validator::classExists($dataClassDetails->getFullName(), \sprintf('The "%s" class does not exist: the --as-form-type option declares the form on an existing class.', $dataClassDetails->getFullName()));
+
+        $this->formTypeRenderer->renderOnDataClass($dataClassDetails, $this->getFormFields($dataClassDetails));
+
+        $generator->writeChanges();
+
+        $this->writeSuccessMessage($io);
+
+        $io->text([
+            \sprintf('Next: Create the form with <fg=yellow>$this->createForm(%s::class)</> and add #[FormField] to the other properties it needs.', $dataClassDetails->getShortName()),
+            'Find the documentation at <fg=yellow>https://symfony.com/doc/current/forms.html</>',
+        ]);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>|null> The options of the fields of the form, null when the type and its options are guessed
+     */
+    private function getFormFields(ClassNameDetails $boundClassDetails): array
+    {
+        $doctrineEntityDetails = $this->entityHelper->createDoctrineDetails($boundClassDetails->getFullName());
+
+        if (null !== $doctrineEntityDetails) {
+            return $doctrineEntityDetails->getFormFields();
+        }
+
+        return (new ClassDetails($boundClassDetails->getFullName()))->getFormFields();
     }
 
     public function configureDependencies(DependencyBuilder $dependencies): void

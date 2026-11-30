@@ -202,6 +202,100 @@ class MakeFormTest extends MakerTestCase
                 self::runFormTest($runner, 'it_generates_form_with_embeddable_entity.php');
             }),
         ];
+
+        yield 'it_declares_the_form_on_the_entity' => [self::buildMakerTest()
+            // the #[AsFormType] attribute exists since Symfony 8.2
+            ->addRequiredPackageVersion('symfony/form', '>=8.2')
+            ->addExtraDependencies('orm')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy('make-form/as_form_type', '');
+
+                $output = $runner->runMaker([
+                    // the class to declare the form on
+                    'Book',
+                ], '--as-form-type');
+
+                self::assertStringContainsString('src/Entity/Book.php', $output);
+                self::assertFileDoesNotExist($runner->getPath('src/Form/BookType.php'));
+                self::assertFileEquals(
+                    \sprintf('%s/fixtures/make-form/expected/BookAsFormType.php', \dirname(__DIR__)),
+                    $runner->getPath('src/Entity/Book.php')
+                );
+
+                self::runFormTest($runner, 'it_declares_the_form_on_the_entity.php');
+
+                // the class cannot declare a second form
+                $output = $runner->runMaker([], '--no-interaction --as-form-type Book', true);
+
+                self::assertStringContainsString('The "App\Entity\Book" class already declares a form with the #[AsFormType] attribute.', preg_replace('/\s+/', ' ', $output));
+            }),
+        ];
+
+        yield 'it_declares_the_form_on_a_non_entity_dto' => [self::buildMakerTest()
+            ->addRequiredPackageVersion('symfony/form', '>=8.2')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-form/TaskData.php',
+                    'src/Form/Data/TaskData.php'
+                );
+                $runner->copy(
+                    'make-form/as_form_type/config/services_test.yaml',
+                    'config/services_test.yaml'
+                );
+
+                // the class given as name is the one the form is bound to
+                $output = $runner->runMaker([], '--no-interaction --as-form-type TaskType \\\\App\\\\Form\\\\Data\\\\TaskData', true);
+
+                self::assertStringContainsString('The --as-form-type option declares the form on the class given as name: do not pass a bound class.', preg_replace('/\s+/', ' ', $output));
+                self::assertFileEquals(\dirname(__DIR__).'/fixtures/make-form/TaskData.php', $runner->getPath('src/Form/Data/TaskData.php'));
+
+                $runner->runMaker([], '--no-interaction --as-form-type \\\\App\\\\Form\\\\Data\\\\TaskData');
+
+                $dto = file_get_contents($runner->getPath('src/Form/Data/TaskData.php'));
+
+                self::assertStringContainsString("#[AsFormType]\nclass TaskData", $dto);
+                self::assertStringContainsString("    #[FormField]\n    public \$task;", $dto);
+                self::assertStringContainsString("    #[FormField]\n    public \$dueDate;", $dto);
+
+                self::runFormTest($runner, 'it_declares_the_form_on_a_non_entity_dto.php');
+            }),
+        ];
+
+        yield 'it_does_not_declare_the_form_on_an_entity_with_inherited_fields' => [self::buildMakerTest()
+            ->addRequiredPackageVersion('symfony/form', '>=8.2')
+            ->addExtraDependencies('orm')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-form/inheritance/Food.php',
+                    'src/Entity/Food.php'
+                );
+                $runner->copy(
+                    'make-form/inheritance/SourFood.php',
+                    'src/Entity/SourFood.php'
+                );
+
+                $output = $runner->runMaker([], '--no-interaction --as-form-type SourFood', true);
+
+                // the title field is a property of the parent class
+                self::assertStringContainsString('The form cannot be declared on the "App\Entity\SourFood" class: the "title" property comes from a parent class or a trait.', preg_replace('/\s+/', ' ', $output));
+                self::assertFileEquals(\dirname(__DIR__).'/fixtures/make-form/inheritance/SourFood.php', $runner->getPath('src/Entity/SourFood.php'));
+            }),
+        ];
+
+        yield 'it_does_not_declare_the_form_on_the_data_class_before_symfony_8_2' => [self::buildMakerTest()
+            ->addRequiredPackageVersion('symfony/form', '<8.2')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-form/TaskData.php',
+                    'src/Form/Data/TaskData.php'
+                );
+
+                $output = $runner->runMaker([], '--no-interaction --as-form-type \\\\App\\\\Form\\\\Data\\\\TaskData', true);
+
+                self::assertStringContainsString('The --as-form-type option requires Symfony 8.2 or higher.', $output);
+                self::assertFileEquals(\dirname(__DIR__).'/fixtures/make-form/TaskData.php', $runner->getPath('src/Form/Data/TaskData.php'));
+            }),
+        ];
     }
 
     private static function runFormTest(MakerTestRunner $runner, string $filename): void

@@ -14,3 +14,12 @@ Slashes must be escaped in the argument.
 
 <info>php %command.full_name% UserType \\App\\Dto\\UserData</info>
 
+With <info>--as-form-type</info> (Symfony 8.2+), no form class is generated: the form is declared
+on an existing class, which becomes the form type. The class gets the <comment>#[AsFormType]</comment>
+attribute and each property that is a field gets the <comment>#[FormField]</comment> attribute.
+Pass that class as the name:
+
+<info>php %command.full_name% User --as-form-type</info>
+
+The form is then created with <comment>$this->createForm(User::class, $user)</comment>.
+
