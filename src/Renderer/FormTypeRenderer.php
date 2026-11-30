@@ -124,7 +124,11 @@ final class FormTypeRenderer
         }
 
         if ($undeclaredProperties) {
-            throw new RuntimeCommandException(\sprintf('The form cannot be declared on the "%s" class: the "%s" %s from a parent class or a trait. Create a form type class instead.', $dataClassDetails->getFullName(), implode('", "', $undeclaredProperties), 1 === \count($undeclaredProperties) ? 'property comes' : 'properties come'));
+            $message = 1 === \count($undeclaredProperties)
+                ? 'The form cannot be declared on the "%s" class: the "%s" property comes from a parent class or a trait. Create a form type class instead.'
+                : 'The form cannot be declared on the "%s" class: the "%s" properties come from a parent class or a trait. Create a form type class instead.';
+
+            throw new RuntimeCommandException(\sprintf($message, $dataClassDetails->getFullName(), implode('", "', $undeclaredProperties)));
         }
 
         $this->generator->dumpFile($dataClass->getPath(), $manipulator->getSourceCode());
