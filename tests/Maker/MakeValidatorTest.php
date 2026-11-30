@@ -45,6 +45,9 @@ class MakeValidatorTest extends MakerTestCase
 
                 self::assertSame(file_get_contents($expectedVoterPath), file_get_contents($generatedVoter));
 
+                // configures the constraint in YAML, where the options become named arguments
+                $runner->copy('make-validator/yaml_mapping', '');
+
                 // validates a value with the generated constraint, which must not trigger any deprecation
                 $runner->copy(
                     'make-validator/tests/it_makes_validator.php',

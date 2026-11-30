@@ -10,8 +10,9 @@ namespace <?= $class_data->getNamespace(); ?>;
 {
     public string $message = 'The string "{{ value }}" contains an illegal character: it can only contain letters or numbers.';
 
-    // You can use #[HasNamedArguments] to make some constraint options required.
     // All configurable options must be passed to the constructor.
+    // Remove the default value of an option to make it required.
+    #[HasNamedArguments]
     public function __construct(
         public string $mode = 'strict',
         ?array $groups = null,
