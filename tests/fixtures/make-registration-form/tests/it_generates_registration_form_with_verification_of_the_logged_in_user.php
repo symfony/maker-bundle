@@ -3,7 +3,10 @@
 namespace App\Tests;
 
 use App\Entity\User;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\Security\Core\Authentication\Token\RememberMeToken;
 
 class RegistrationFormTest extends WebTestCase
 {
@@ -30,6 +33,13 @@ class RegistrationFormTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
         self::assertFalse(self::findUser()->isVerified());
 
+        // a user remembered by a cookie has to log in again (IS_AUTHENTICATED_FULLY)
+        self::storeToken($client, new RememberMeToken(self::findUser(), 'main'));
+        $client->request('GET', $signedUrl[1]);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertFalse(self::findUser()->isVerified());
+
         $client->loginUser(self::findUser());
         $client->request('GET', $signedUrl[1]);
 
@@ -40,5 +50,17 @@ class RegistrationFormTest extends WebTestCase
     private static function findUser(): User
     {
         return static::getContainer()->get('doctrine')->getRepository(User::class)->findOneBy(['email' => 'jr@rushlow.dev']);
+    }
+
+    /**
+     * Same as KernelBrowser::loginUser(), which only creates a fully authenticated token.
+     */
+    private static function storeToken(KernelBrowser $client, RememberMeToken $token): void
+    {
+        $session = static::getContainer()->get('session.factory')->createSession();
+        $session->set('_security_main', serialize($token));
+        $session->save();
+
+        $client->getCookieJar()->set(new Cookie($session->getName(), $session->getId()));
     }
 }
