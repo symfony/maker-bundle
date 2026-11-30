@@ -18,8 +18,9 @@ parameters:
         - tests/Util/yaml_fixtures
     ignoreErrors:
         -
-            message: '#Class Symfony\\Bundle\\MakerBundle\\Maker\\LegacyApiTestCase not found#'
-            path: src/Maker/*
+            # the class of API Platform 5, which the optional dependencies of PHPStan do not install
+            message: '#^Class ApiPlatform\\Test\\ApiTestCase not found\.$#'
+            path: src/Maker/MakeTest.php
 
         -
             message: '#^Method .*Test\:\:test\w+\(.* has no return type specified\.$#'

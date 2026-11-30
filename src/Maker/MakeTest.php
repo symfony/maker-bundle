@@ -11,7 +11,9 @@
 
 namespace Symfony\Bundle\MakerBundle\Maker;
 
-use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
+use ApiPlatform\Symfony\Bundle\ApiPlatformBundle;
+use ApiPlatform\Symfony\Bundle\Test\ApiTestCase as BridgeApiTestCase;
+use ApiPlatform\Test\ApiTestCase;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestAssertionsTrait;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
@@ -105,8 +107,11 @@ final class MakeTest extends AbstractMaker implements InputAwareMakerInterface
             );
         }
 
-        if ('ApiTestCase' === $input->getArgument('type') && !class_exists(ApiTestCase::class)) {
-            $io->warning([
+        if ('ApiTestCase' === $input->getArgument('type') && null === self::findApiTestCaseClass()) {
+            $io->warning(class_exists(ApiPlatformBundle::class) ? [
+                'The test package of API Platform is required for this test type. Install it with',
+                'composer require api-platform/test --dev',
+            ] : [
                 'API Platform is required for this test type. Install it with',
                 'composer require api',
             ]);
@@ -149,7 +154,8 @@ final class MakeTest extends AbstractMaker implements InputAwareMakerInterface
             "test/$type.tpl.php",
             [
                 'web_assertions_are_available' => trait_exists(WebTestAssertionsTrait::class),
-                'api_test_case_fqcn' => !class_exists(ApiTestCase::class) ? LegacyApiTestCase::class : ApiTestCase::class,
+                // looked for only when it is needed: API Platform is not installed in most applications
+                'api_test_case_fqcn' => 'ApiTestCase' === $type ? self::findApiTestCaseClass() : null,
             ]
         );
 
@@ -188,11 +194,20 @@ final class MakeTest extends AbstractMaker implements InputAwareMakerInterface
 
             case 'ApiTestCase':
                 $dependencies->addClassDependency(
-                    !class_exists(ApiTestCase::class) ? LegacyApiTestCase::class : ApiTestCase::class,
+                    ApiPlatformBundle::class,
                     'api',
                     true,
                     false
                 );
+
+                if (null === self::findApiTestCaseClass()) {
+                    $dependencies->addClassDependency(
+                        ApiTestCase::class,
+                        'api-platform/test',
+                        true,
+                        true
+                    );
+                }
 
                 return;
 
@@ -205,6 +220,25 @@ final class MakeTest extends AbstractMaker implements InputAwareMakerInterface
                 );
 
                 return;
+        }
+    }
+
+    /**
+     * API Platform 5 moved the class to the api-platform/test package. The one of its Symfony bridge is
+     * deprecated since then and extends the new one, so it cannot even be loaded without that package.
+     *
+     * @return class-string|null
+     */
+    private static function findApiTestCaseClass(): ?string
+    {
+        if (class_exists(ApiTestCase::class)) {
+            return ApiTestCase::class;
+        }
+
+        try {
+            return class_exists(BridgeApiTestCase::class) ? BridgeApiTestCase::class : null;
+        } catch (\Error) {
+            return null;
         }
     }
 
