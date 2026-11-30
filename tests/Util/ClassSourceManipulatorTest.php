@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\FieldMapping;
 use Doctrine\ORM\Mapping\JoinColumn;
 use PhpParser\Builder\Param;
+use PhpParser\Node\Stmt\Const_;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\MakerBundle\Doctrine\RelationManyToMany;
@@ -280,7 +281,8 @@ class ClassSourceManipulatorTest extends TestCase
             Column::class,
             [],
             true,
-            'User_promoted_property.php',
+            // php-parser 5.5, which added attributes on constants, prints the attributes of a parameter on their own line
+            property_exists(Const_::class, 'attrGroups') ? 'User_promoted_property.php' : 'User_promoted_property_inline.php',
         ];
 
         yield 'Property that already has the attribute' => [
