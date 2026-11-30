@@ -38,10 +38,9 @@ class MakeFormLoginTest extends MakerTestCase
                 ]);
 
                 self::assertStringContainsString('Success', $output);
-                $fixturePath = \dirname(__DIR__, 2).'/fixtures/security/make-form-login/expected';
 
-                self::assertFileEquals($fixturePath.'/SecurityController.php', $runner->getPath('src/Controller/SecurityController.php'));
-                self::assertFileEquals($fixturePath.'/login.html.twig', $runner->getPath('templates/security/login.html.twig'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'SecurityController.php'), $runner->getPath('src/Controller/SecurityController.php'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'login.html.twig'), $runner->getPath('templates/security/login.html.twig'));
 
                 $securityConfig = $runner->readYaml('config/packages/security.yaml');
 
@@ -61,12 +60,11 @@ class MakeFormLoginTest extends MakerTestCase
                 $output = $runner->runMaker([], '--no-interaction --logout');
 
                 self::assertStringContainsString('Success', $output);
-                $fixturePath = \dirname(__DIR__, 2).'/fixtures/security/make-form-login/expected';
 
                 // the controller name, the firewall, the user class and the login field all
                 // come out the same as when a person answers with the offered defaults
-                self::assertFileEquals($fixturePath.'/SecurityController.php', $runner->getPath('src/Controller/SecurityController.php'));
-                self::assertFileEquals($fixturePath.'/login.html.twig', $runner->getPath('templates/security/login.html.twig'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'SecurityController.php'), $runner->getPath('src/Controller/SecurityController.php'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'login.html.twig'), $runner->getPath('templates/security/login.html.twig'));
 
                 $securityConfig = $runner->readYaml('config/packages/security.yaml');
 
@@ -123,10 +121,9 @@ class MakeFormLoginTest extends MakerTestCase
                 ]);
 
                 self::assertStringContainsString('Success', $output);
-                $fixturePath = \dirname(__DIR__, 2).'/fixtures/security/make-form-login/expected';
 
-                self::assertFileEquals($fixturePath.'/LoginController.php', $runner->getPath('src/Controller/LoginController.php'));
-                self::assertFileEquals($fixturePath.'/login.html.twig', $runner->getPath('templates/login/login.html.twig'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'LoginController.php'), $runner->getPath('src/Controller/LoginController.php'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'login.html.twig'), $runner->getPath('templates/login/login.html.twig'));
 
                 $securityConfig = $runner->readYaml('config/packages/security.yaml');
 
@@ -150,10 +147,9 @@ class MakeFormLoginTest extends MakerTestCase
                 ]);
 
                 self::assertStringContainsString('Success', $output);
-                $fixturePath = \dirname(__DIR__, 2).'/fixtures/security/make-form-login/expected';
 
-                self::assertFileEquals($fixturePath.'/SecurityController.php', $runner->getPath('src/Controller/SecurityController.php'));
-                self::assertFileEquals($fixturePath.'/login.html.twig', $runner->getPath('templates/security/login.html.twig'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'SecurityController.php'), $runner->getPath('src/Controller/SecurityController.php'));
+                self::assertFileEquals(self::getExpectedPath($runner, 'login.html.twig'), $runner->getPath('templates/security/login.html.twig'));
 
                 $securityConfig = $runner->readYaml('config/packages/security.yaml');
 
@@ -189,11 +185,28 @@ class MakeFormLoginTest extends MakerTestCase
         ];
     }
 
+    /**
+     * Since Symfony 8.2, the logout is triggered by the form of logout_button(), and its route only accepts POST requests.
+     */
+    private static function isLogoutButtonSupported(MakerTestRunner $runner): bool
+    {
+        return $runner->getSymfonyVersion() >= 80200;
+    }
+
+    private static function getExpectedPath(MakerTestRunner $runner, string $filename): string
+    {
+        $fixturePath = \dirname(__DIR__, 2).'/fixtures/security/make-form-login/expected';
+
+        return $fixturePath.(self::isLogoutButtonSupported($runner) ? '/logout_button/' : '/').$filename;
+    }
+
     private static function runLoginTest(MakerTestRunner $runner): void
     {
         $fixturePath = 'security/make-form-login/';
 
-        $runner->renderTemplateFile($fixturePath.'/LoginTest.php', 'tests/LoginTest.php', []);
+        $runner->renderTemplateFile($fixturePath.'/LoginTest.php', 'tests/LoginTest.php', [
+            'logout_with_button' => self::isLogoutButtonSupported($runner),
+        ]);
 
         // plaintext password: needed for entities, simplifies overall
         // the block is added when the recipe has none, which is the case since Symfony 8.2
