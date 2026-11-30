@@ -11,6 +11,7 @@
 
 namespace Symfony\Bundle\MakerBundle\Tests\Doctrine;
 
+use Composer\InstalledVersions;
 use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -50,6 +51,13 @@ class DoctrineHelperTest extends TestCase
         yield 'yes_matching' => [Types::STRING, 'string', true];
         yield 'json_is_inferred_from_array' => [Types::JSON, 'array', true];
         yield 'jsonb_is_not_inferred_from_array' => ['jsonb', 'array', false];
+
+        // Since Symfony 8.2, the Doctrine bridge maps the DatePoint properties to the "date_point" type
+        $isDatePointInferred = version_compare(InstalledVersions::getVersion('symfony/doctrine-bridge'), '8.2', '>=');
+
+        yield 'date_point_is_inferred_from_date_point_since_symfony_8_2' => ['date_point', '\\Symfony\\Component\\Clock\\DatePoint', $isDatePointInferred];
+        yield 'day_point_is_not_inferred_from_date_point' => ['day_point', '\\Symfony\\Component\\Clock\\DatePoint', false];
+        yield 'date_point_is_not_inferred_from_date_time_immutable' => ['date_point', '\\DateTimeImmutable', false];
     }
 
     /**
