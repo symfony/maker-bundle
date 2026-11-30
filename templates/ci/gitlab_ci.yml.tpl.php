@@ -32,6 +32,9 @@ lint:
     script:
         - composer validate --strict --no-check-publish
         - php bin/console lint:container --env=prod
+<?php if ($has_lint_expressions): ?>
+        - php bin/console lint:expressions --env=prod
+<?php endif; ?>
 <?php if ($has_twig): ?>
         - php bin/console lint:twig templates --env=prod
 <?php endif; ?>

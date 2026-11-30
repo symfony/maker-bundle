@@ -181,6 +181,39 @@ final class MakeCiTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_lints_expressions' => [self::buildMakerTest()
+            ->addExtraDependencies('symfony/expression-language')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker([], '--platform=github-actions --no-interaction');
+                $runner->runMaker([], '--platform=gitlab-ci --no-interaction');
+
+                $githubContent = file_get_contents($runner->getPath('.github/workflows/ci.yaml'));
+                $gitlabContent = file_get_contents($runner->getPath('.gitlab-ci.yml'));
+
+                // the lint:expressions command exists since Symfony 8.2
+                if ($runner->getSymfonyVersion() < 80200) {
+                    self::assertStringNotContainsString('lint:expressions', $githubContent);
+                    self::assertStringNotContainsString('lint:expressions', $gitlabContent);
+
+                    return;
+                }
+
+                self::assertStringContainsString('run: php bin/console lint:expressions --env=prod', $githubContent);
+                self::assertStringContainsString('- php bin/console lint:expressions --env=prod', $gitlabContent);
+
+                $runner->runProcess('php bin/console lint:expressions --env=prod');
+                $runner->runProcess('php bin/console lint:yaml .github/workflows/ci.yaml .gitlab-ci.yml');
+            }),
+        ];
+
+        yield 'it_does_not_lint_expressions_without_expression_language' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker([], '--platform=github-actions --no-interaction');
+
+                self::assertStringNotContainsString('lint:expressions', file_get_contents($runner->getPath('.github/workflows/ci.yaml')));
+            }),
+        ];
+
         yield 'it_does_not_overwrite_an_existing_ci_file' => [self::buildMakerTest()
             ->run(static function (MakerTestRunner $runner) {
                 $runner->writeFile('.github/workflows/ci.yaml', "# edited by hand\n");

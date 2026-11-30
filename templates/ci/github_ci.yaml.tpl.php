@@ -146,6 +146,11 @@ jobs:
 
             - name: Lint container
               run: php bin/console lint:container --env=prod
+<?php if ($has_lint_expressions): ?>
+
+            - name: Lint expressions
+              run: php bin/console lint:expressions --env=prod
+<?php endif; ?>
 <?php if ($has_twig): ?>
 
             - name: Lint Twig
