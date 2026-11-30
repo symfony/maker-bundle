@@ -49,7 +49,7 @@ namespace <?= $class_data->getNamespace() ?>;
         ]);
     }
 
-<?= $generator->generateRouteForControllerMethod(sprintf('/{%s}', $entity_identifier), sprintf('%s_show', $route_name), ['GET']) ?>
+<?= $generator->generateRouteForControllerMethod(sprintf('/{%s}', $entity_route_parameter), sprintf('%s_show', $route_name), ['GET']) ?>
     public function show(<?= $entity_class_name ?> $<?= $entity_var_singular ?>): Response
     {
         return $this->render('<?= $templates_path ?>/show.html.twig', [
@@ -57,7 +57,7 @@ namespace <?= $class_data->getNamespace() ?>;
         ]);
     }
 
-<?= $generator->generateRouteForControllerMethod(sprintf('/{%s}/edit', $entity_identifier), sprintf('%s_edit', $route_name), ['GET', 'POST']) ?>
+<?= $generator->generateRouteForControllerMethod(sprintf('/{%s}/edit', $entity_route_parameter), sprintf('%s_edit', $route_name), ['GET', 'POST']) ?>
     public function edit(Request $request, <?= $entity_class_name ?> $<?= $entity_var_singular ?>, EntityManagerInterface $entityManager): Response
     {
         $form = $this->createForm(<?= $form_class_name ?>::class, $<?= $entity_var_singular ?>);
@@ -75,7 +75,7 @@ namespace <?= $class_data->getNamespace() ?>;
         ]);
     }
 
-<?= $generator->generateRouteForControllerMethod(sprintf('/{%s}', $entity_identifier), sprintf('%s_delete', $route_name), ['POST']) ?>
+<?= $generator->generateRouteForControllerMethod(sprintf('/{%s}', $entity_route_parameter), sprintf('%s_delete', $route_name), ['POST']) ?>
 <?php if ($use_csrf_attribute): ?>
     #[IsCsrfTokenValid(new Expression('"delete" ~ args["<?= $entity_var_singular ?>"].get<?= ucfirst($entity_identifier) ?>()'))]
     public function delete(<?= $entity_class_name ?> $<?= $entity_var_singular ?>, EntityManagerInterface $entityManager, ?InvalidCsrfTokenException $invalidCsrfToken = null): Response

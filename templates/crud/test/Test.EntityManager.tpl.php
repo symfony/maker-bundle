@@ -68,7 +68,7 @@ namespace <?= $namespace ?>;
         $this->manager->persist($fixture);
         $this->manager->flush();
 
-        $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->getId()));
+        $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->get<?= ucfirst($entity_identifier); ?>()));
 
         self::assertResponseStatusCodeSame(200);
         self::assertPageTitleContains('<?= ucfirst($entity_var_singular); ?>');
@@ -87,7 +87,7 @@ namespace <?= $namespace ?>;
         $this->manager->persist($fixture);
         $this->manager->flush();
 
-        $this->client->request('GET', sprintf('%s%s/edit', $this->path, $fixture->getId()));
+        $this->client->request('GET', sprintf('%s%s/edit', $this->path, $fixture->get<?= ucfirst($entity_identifier); ?>()));
 
         $this->client->submitForm('Update', [
 <?php foreach ($form_fields as $form_field => $typeOptions): ?>
@@ -116,7 +116,7 @@ namespace <?= $namespace ?>;
         $this->manager->persist($fixture);
         $this->manager->flush();
 
-        $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->getId()));
+        $this->client->request('GET', sprintf('%s%s', $this->path, $fixture->get<?= ucfirst($entity_identifier); ?>()));
         $this->client->submitForm('Delete');
 
         self::assertResponseRedirects('<?= $route_path; ?>');
