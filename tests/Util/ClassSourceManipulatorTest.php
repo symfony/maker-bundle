@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Tests\Util;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\FieldMapping;
+use Doctrine\ORM\Mapping\JoinColumn;
 use PhpParser\Builder\Param;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -239,6 +240,63 @@ class ClassSourceManipulatorTest extends TestCase
             'User_simple.php',
             Column::class,
             ['message' => 'We use this attribute for class level tests so we dont have to add additional test dependencies.'],
+        ];
+    }
+
+    /**
+     * @dataProvider getAttributePropertyTests
+     */
+    #[DataProvider('getAttributePropertyTests')]
+    public function testAddAttributeToProperty(string $propertyName, string $attributeClass, array $attributeOptions, bool $expectedResult, ?string $expectedSourceFilename)
+    {
+        $source = file_get_contents(__DIR__.'/fixtures/source/User_with_property_attributes.php');
+        $expectedSource = null === $expectedSourceFilename ? $source : file_get_contents(__DIR__.'/fixtures/add_property_attribute/'.$expectedSourceFilename);
+        $manipulator = new ClassSourceManipulator($source);
+
+        self::assertSame($expectedResult, $manipulator->addAttributeToProperty($propertyName, $attributeClass, $attributeOptions));
+        self::assertSame($expectedSource, $manipulator->getSourceCode());
+    }
+
+    public static function getAttributePropertyTests(): \Generator
+    {
+        yield 'Property with attributes' => [
+            'team',
+            JoinColumn::class,
+            ['nullable' => false],
+            true,
+            'User_property_with_attributes.php',
+        ];
+
+        yield 'Property without attributes' => [
+            'nickname',
+            Column::class,
+            ['length' => 255],
+            true,
+            'User_property_without_attributes.php',
+        ];
+
+        yield 'Property promoted by the constructor' => [
+            'lastName',
+            Column::class,
+            [],
+            true,
+            'User_promoted_property.php',
+        ];
+
+        yield 'Property that already has the attribute' => [
+            'firstName',
+            Column::class,
+            [],
+            true,
+            null,
+        ];
+
+        yield 'Property of a trait' => [
+            'createdAt',
+            Column::class,
+            [],
+            false,
+            null,
         ];
     }
 
