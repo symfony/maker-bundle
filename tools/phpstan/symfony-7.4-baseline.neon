@@ -5,3 +5,9 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: ../../src/Maker/MakeCrud.php
+
+		-
+			message: '#^Class Symfony\\Component\\Messenger\\Attribute\\AsMessageMiddleware not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../src/Maker/MakeMessengerMiddleware.php

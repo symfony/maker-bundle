@@ -117,6 +117,9 @@ return static function (ContainerConfigurator $container) {
         ->tag('maker.command');
 
     $services->set('maker.maker.make_messenger_middleware', MakeMessengerMiddleware::class)
+        ->args([
+            [], // Ids of the message buses
+        ])
         ->tag('maker.command');
 
     $services->set('maker.maker.make_registration_form', MakeRegistrationForm::class)

@@ -1,5 +1,12 @@
-The <info>%command.name%</info> command generates a new Middleware class.
+The <info>%command.name%</info> command generates a new Messenger middleware class.
 
 <info>php %command.full_name% CustomMiddleware</info>
 
-If the argument is missing, the command will ask for the message class interactively.
+If the argument is missing, the command will ask for the middleware class interactively.
+
+Since Symfony 8.2, the middleware has the <info>#[AsMessageMiddleware]</info> attribute, which adds
+it to all the message buses. Pass the id of a bus to add it to that bus only:
+
+<info>php %command.full_name% CustomMiddleware --bus=messenger.bus.default</info>
+
+Before Symfony 8.2, add the middleware to the configuration of the bus yourself.
