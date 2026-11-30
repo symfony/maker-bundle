@@ -196,12 +196,9 @@ class MakeFormLoginTest extends MakerTestCase
         $runner->renderTemplateFile($fixturePath.'/LoginTest.php', 'tests/LoginTest.php', []);
 
         // plaintext password: needed for entities, simplifies overall
+        // the block is added when the recipe has none, which is the case since Symfony 8.2
         $runner->modifyYamlFile('config/packages/security.yaml', static function (array $config) {
-            if (isset($config['when@test']['security']['password_hashers'])) {
-                $config['when@test']['security']['password_hashers'] = [PasswordAuthenticatedUserInterface::class => 'plaintext'];
-
-                return $config;
-            }
+            $config['when@test']['security']['password_hashers'] = [PasswordAuthenticatedUserInterface::class => 'plaintext'];
 
             return $config;
         });
