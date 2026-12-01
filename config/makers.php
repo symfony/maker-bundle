@@ -18,6 +18,7 @@ use Symfony\Bundle\MakerBundle\Maker\MakeController;
 use Symfony\Bundle\MakerBundle\Maker\MakeCrud;
 use Symfony\Bundle\MakerBundle\Maker\MakeDecorator;
 use Symfony\Bundle\MakerBundle\Maker\MakeDockerDatabase;
+use Symfony\Bundle\MakerBundle\Maker\MakeDto;
 use Symfony\Bundle\MakerBundle\Maker\MakeEntity;
 use Symfony\Bundle\MakerBundle\Maker\MakeFixtures;
 use Symfony\Bundle\MakerBundle\Maker\MakeForm;
@@ -82,6 +83,10 @@ return static function (ContainerConfigurator $container) {
 
     $services->set('maker.maker.make_docker_database', MakeDockerDatabase::class)
         ->args([service('maker.file_manager')])
+        ->tag('maker.command');
+
+    $services->set('maker.maker.make_dto', MakeDto::class)
+        ->args([service('maker.doctrine_helper')])
         ->tag('maker.command');
 
     $services->set('maker.maker.make_entity', MakeEntity::class)
