@@ -5,7 +5,7 @@ The <info>%command.name%</info> command generates a new event class:
 If the argument is missing, the command will ask for the class name interactively.
 
 The command then asks for the properties of the event. Each one becomes an argument of
-the constructor, with a getter for the listeners to read it.
+the constructor, and a public readonly property for the listeners to read.
 
 They can be passed on the command line instead of being asked for, which is what you
 want in a script or when the terminal is not interactive:

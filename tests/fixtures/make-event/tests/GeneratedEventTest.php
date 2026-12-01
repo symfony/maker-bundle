@@ -24,9 +24,9 @@ class GeneratedEventTest extends KernelTestCase
         // dispatched under its class name
         self::assertSame($event, $dispatcher->dispatch($event));
         self::assertSame($event, $received);
-        self::assertSame($order, $event->getOrder());
-        self::assertNull($event->getCoupon());
-        self::assertTrue($event->isPaid());
-        self::assertSame($placedAt, $event->getPlacedAt());
+        self::assertSame($order, $event->order);
+        self::assertNull($event->coupon);
+        self::assertTrue($event->paid);
+        self::assertSame($placedAt, $event->placedAt);
     }
 }
