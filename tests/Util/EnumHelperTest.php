@@ -50,6 +50,14 @@ class EnumHelperTest extends TestCase
         $this->assertNotContains('App\\Entity\\User', $enums);
     }
 
+    public function testGetAllEnumsDoesNotLoadTheClassesThatAreNotEnums()
+    {
+        $enumHelper = new EnumHelper($this->fixturesDir.'/src', 'App');
+        $enumHelper->getAllEnums();
+
+        $this->assertFalse(class_exists('App\\Entity\\User', false));
+    }
+
     public function testGetAllEnumsReturnsEmptyArrayWhenSrcDirDoesNotExist()
     {
         $enumHelper = new EnumHelper(__DIR__.'/nonexistent', 'App');
