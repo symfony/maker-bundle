@@ -11,7 +11,6 @@
 
 namespace Symfony\Bundle\MakerBundle\Maker;
 
-use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
@@ -139,15 +138,10 @@ final class MakeDto extends AbstractMaker
 
     public function configureDependencies(DependencyBuilder $dependencies): void
     {
+        // without Doctrine, the DTO cannot receive the fields of an entity, but the maker still works
         $dependencies->addClassDependency(
             Validation::class,
             'validator'
-        );
-
-        $dependencies->addClassDependency(
-            DoctrineBundle::class,
-            'orm',
-            false
         );
     }
 
