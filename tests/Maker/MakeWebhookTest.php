@@ -103,7 +103,9 @@ class MakeWebhookTest extends MakerTestCase
             }),
         ];
 
-        yield 'it_rejects_an_invalid_webhook_name_non_interactively' => [self::createMakeWebhookTest()
+        // the package is not installed first: a rejected name must not install it, and the maker
+        // rejects the name before it would run "composer require"
+        yield 'it_rejects_an_invalid_webhook_name_non_interactively' => [self::buildMakerTest()
             ->run(static function (MakerTestRunner $runner) {
                 $output = $runner->runMaker([], '"not a name" --no-interaction', allowedToFail: true);
 
