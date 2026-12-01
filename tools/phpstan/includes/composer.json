@@ -20,6 +20,7 @@
         "symfonycasts/verify-email-bundle": "^1.17",
         "symfony/panther": "^2.1",
         "symfony/webhook": "^7.4|^8.2",
-        "symfony/expression-language": "^7.4|^8.2"
+        "symfony/expression-language": "^7.4|^8.2",
+        "symfony/workflow": "^7.4|^8.2"
     }
 }
