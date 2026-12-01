@@ -66,7 +66,7 @@ final class MakeEvent extends AbstractMaker
             return;
         }
 
-        $io->text('Each property of the event is an argument of its constructor, with a getter for the listeners.');
+        $io->text('Each property of the event is an argument of its constructor, which the listeners read as a public readonly property.');
 
         $definitions = [];
         $names = [];
@@ -124,7 +124,6 @@ final class MakeEvent extends AbstractMaker
                 'properties' => array_map(static fn (array $property): array => [
                     'name' => $property['name'],
                     'type' => ($property['nullable'] ? '?' : '').self::importType($eventClassData, $property['type']),
-                    'getter' => self::getGetterName($property['name'], $property['type']),
                 ], $properties),
             ]
         );
@@ -289,19 +288,5 @@ final class MakeEvent extends AbstractMaker
         }
 
         return $classData->getUseStatementShortName($type);
-    }
-
-    private static function getGetterName(string $name, string $type): string
-    {
-        if ('bool' !== $type) {
-            return 'get'.Str::asCamelCase($name);
-        }
-
-        // a boolean reads as a question, which its name may already ask: "isPaid", "hasCoupon"
-        if (preg_match('/^(is|has)[^a-z]/', $name)) {
-            return Str::asLowerCamelCase($name);
-        }
-
-        return 'is'.Str::asCamelCase($name);
     }
 }

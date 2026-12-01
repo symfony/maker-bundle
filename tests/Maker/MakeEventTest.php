@@ -104,8 +104,7 @@ class MakeEventTest extends MakerTestCase
                 self::assertStringContainsString('use App\Entity\Event as EntityEvent;', $eventContents);
                 self::assertStringContainsString('use Symfony\Contracts\EventDispatcher\Event;', $eventContents);
                 self::assertStringContainsString('final class TicketBookedEvent extends Event', $eventContents);
-                self::assertStringContainsString('private EntityEvent $event,', $eventContents);
-                self::assertStringContainsString('public function getEvent(): EntityEvent', $eventContents);
+                self::assertStringContainsString('public readonly EntityEvent $event,', $eventContents);
             }),
         ];
 
