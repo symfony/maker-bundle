@@ -27,11 +27,13 @@ class MakerTestKernel extends Kernel implements CompilerPassInterface
 {
     use MicroKernelTrait;
 
-    private string $testRootDir;
+    private static ?string $testRootDir = null;
 
     public function __construct(string $environment, bool $debug)
     {
-        $this->testRootDir = sys_get_temp_dir().'/'.uniqid('sf_maker_', true);
+        // one directory per process: the kernels share the container they compile, named after the
+        // class, environment and debug mode of the kernel, instead of each test compiling its own
+        self::$testRootDir ??= sys_get_temp_dir().'/sf_maker_'.bin2hex(random_bytes(4));
 
         parent::__construct($environment, $debug);
     }
@@ -74,7 +76,7 @@ class MakerTestKernel extends Kernel implements CompilerPassInterface
 
     public function getRootDir(): string
     {
-        return $this->testRootDir;
+        return self::$testRootDir;
     }
 
     public function process(ContainerBuilder $container): void
