@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by seb-jean at 2026-12-01T11:07:26Z
+
+Thanks! The failure is not related to this change: `MakeWebhookTest` (`it_rejects_an_invalid_webhook_name_non_interactively`) fails on `1.x` too since #1865, which installs `symfony/webhook` before this test while it checks that the package is not installed. I'll fix it in a dedicated PR: https://github.com/symfony/maker-bundle/pull/1891.
