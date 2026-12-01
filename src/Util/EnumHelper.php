@@ -35,7 +35,10 @@ class EnumHelper
         try {
             $finder->files()
                 ->in($this->directory)
-                ->name('*.php');
+                ->name('*.php')
+                // reading a file costs far less than loading its class: skip the files that cannot
+                // declare an enum, as that needs the "enum" keyword followed by a space or a comment
+                ->contains('/\benum[\s\/#]/i');
         } catch (DirectoryNotFoundException $e) {
             return [];
         }
