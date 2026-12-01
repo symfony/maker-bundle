@@ -135,9 +135,7 @@ final class DoctrineHelper
         $entities = [];
 
         if ($this->isDoctrineInstalled()) {
-            $allMetadata = $this->getMetadata();
-
-            foreach (array_keys($allMetadata) as $classname) {
+            foreach ($this->getMappedClassNames() as $classname) {
                 $entityClassDetails = new ClassNameDetails($classname, $this->entityNamespace);
                 $entities[] = $entityClassDetails->getRelativeName();
             }
@@ -150,16 +148,7 @@ final class DoctrineHelper
 
     public function getMetadata(?string $classOrNamespace = null, bool $disconnected = false): array|ClassMetadata
     {
-        // Invalidating the cached AttributeDriver::$classNames to find new Entity classes
-        foreach ($this->mappingDriversByPrefix ?? [] as $managerName => $prefixes) {
-            foreach ($prefixes as [$prefix, $attributeDriver]) {
-                if ($attributeDriver instanceof AttributeDriver) {
-                    $classNames = (new \ReflectionClass(AttributeDriver::class))->getProperty('classNames');
-
-                    $classNames->setValue($attributeDriver, null);
-                }
-            }
-        }
+        $this->invalidateClassNames();
 
         $metadata = [];
 
@@ -186,6 +175,8 @@ final class DoctrineHelper
                     $metadataDriver = $em->getConfiguration()->getMetadataDriverImpl();
 
                     if ($this->isInstanceOf($metadataDriver, MappingDriverChain::class)) {
+                        $classNames = (new \ReflectionClass(AttributeDriver::class))->getProperty('classNames');
+
                         foreach ($metadataDriver->getDrivers() as $driver) {
                             if ($this->isInstanceOf($driver, AttributeDriver::class)) {
                                 $classNames->setValue($driver, null);
@@ -215,7 +206,7 @@ final class DoctrineHelper
 
     public function createDoctrineDetails(string $entityClassName): ?EntityDetails
     {
-        $metadata = $this->getMetadata($entityClassName);
+        $metadata = $this->findClassMetadata($entityClassName);
 
         if ($this->isInstanceOf($metadata, ClassMetadata::class)) {
             return new EntityDetails($metadata);
@@ -230,7 +221,61 @@ final class DoctrineHelper
             return false;
         }
 
-        return (bool) $this->getMetadata($className);
+        return null !== $this->findClassMetadata($className);
+    }
+
+    /**
+     * Invalidates the cached AttributeDriver::$classNames to find new Entity classes.
+     */
+    private function invalidateClassNames(): void
+    {
+        foreach ($this->mappingDriversByPrefix ?? [] as $managerName => $prefixes) {
+            foreach ($prefixes as [$prefix, $attributeDriver]) {
+                if ($attributeDriver instanceof AttributeDriver) {
+                    $classNames = (new \ReflectionClass(AttributeDriver::class))->getProperty('classNames');
+
+                    $classNames->setValue($attributeDriver, null);
+                }
+            }
+        }
+    }
+
+    /**
+     * The classes the entity managers map, as their mapping drivers list them:
+     * unlike getMetadata(), this does not load the metadata of each class.
+     *
+     * @return string[]
+     */
+    private function getMappedClassNames(): array
+    {
+        $this->invalidateClassNames();
+
+        $classNames = [];
+
+        /** @var EntityManagerInterface $em */
+        foreach ($this->getRegistry()->getManagers() as $em) {
+            foreach ($em->getConfiguration()->getMetadataDriverImpl()?->getAllClassNames() ?? [] as $className) {
+                $classNames[$className] = $className;
+            }
+        }
+
+        return array_values($classNames);
+    }
+
+    /**
+     * The metadata of the class, or null if no entity manager maps it:
+     * unlike getMetadata(), this does not load the metadata of every entity.
+     */
+    private function findClassMetadata(string $className): ?ClassMetadata
+    {
+        try {
+            $em = $this->getRegistry()->getManagerForClass($className);
+        } catch (\ReflectionException) {
+            // the class does not exist
+            return null;
+        }
+
+        return $em?->getClassMetadata($className);
     }
 
     /**
