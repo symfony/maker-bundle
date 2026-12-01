@@ -122,8 +122,8 @@ class MakeWorkflowTest extends MakerTestCase
                     '--transition=pay:pending:paid' => 'Pass the name of the class and the class of its subjects',
                     'OrderWorkflow "\App\Model\Order"' => 'Pass at least one transition',
                     'OrderWorkflow "\App\Model\Order" --transition=pay:pending' => 'The transition "pay:pending" must be written as "name:from:to"',
-                    'OrderWorkflow "\App\Model\Order" --transition=pay-now:pending:paid' => '"pay-now" is not a valid transition name',
-                    'OrderWorkflow "\App\Model\Order" --transition=pay:pending:paid --transition=Pay:overdue:paid' => 'The "pay" and "Pay" transitions would have the same constant: PAY.',
+                    'OrderWorkflow "\App\Model\Order" --transition=pay-now:pending:paid' => '"pay-now" is not a valid name',
+                    'OrderWorkflow "\App\Model\Order" --transition=pay:pending:paid --transition=Pay:overdue:paid' => 'The "pay" and "Pay" transitions would have the same "PAY" constant.',
                     'OrderWorkflow Invoice --transition=pay:pending:paid' => 'The "App\Entity\Invoice" class does not exist.',
                 ];
 
