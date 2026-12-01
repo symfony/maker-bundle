@@ -20,6 +20,7 @@ use Symfony\Bundle\MakerBundle\Util\ClassSource\Model\ClassData;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Validation;
@@ -64,6 +65,9 @@ final class MakeValidator extends AbstractMaker
         $constraintDataClass = ClassData::create(
             class: \sprintf('Validator\\%s', Str::removeSuffix($validatorClassData->getClassName(), 'Validator')),
             extendsClass: Constraint::class,
+            useStatements: [
+                HasNamedArguments::class,
+            ],
         );
 
         $generator->generateClassFromClassData(

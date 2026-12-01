@@ -1,0 +1,5 @@
+App\Model\FooBarSubject:
+    properties:
+        value:
+            - App\Validator\FooBar:
+                mode: loose
