@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dto;
+namespace App\Controller\Input;
 
 use App\Entity\Product;
 use App\Enum\ProductStatus;

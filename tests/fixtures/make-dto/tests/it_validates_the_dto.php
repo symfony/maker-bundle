@@ -2,7 +2,7 @@
 
 namespace App\Tests;
 
-use App\Dto\ProductInput;
+use App\Controller\Input\ProductInput;
 use App\Enum\ProductStatus;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
