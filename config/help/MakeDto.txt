@@ -1,0 +1,23 @@
+The <info>%command.name%</info> command generates a new DTO (Data Transfer Object) class in
+<comment>src/Controller/Input/</comment>, for the input of a controller.
+
+<info>php %command.full_name% ContactInput</info>
+
+If the argument is missing, the command will ask for the DTO class interactively.
+
+You can optionally specify an entity in a second argument. The DTO then gets a property
+for each field of the entity, with the validation constraints its column requires.
+The generated identifier and the relations are left out.
+
+<info>php %command.full_name% ProductInput Product</info>
+
+Add the DTO as an argument of a controller with the <info>#[MapRequestPayload]</info> attribute:
+Symfony fills it from the request and validates it.
+
+The DTO can also be the data class of a form. To generate it in <comment>src/Form/Input/</comment>,
+give its fully qualified name, then pass that name as the bound class of <info>make:form</info>:
+
+<info>php %command.full_name% \\App\\Form\\Input\\ProductInput Product</info>
+
+When symfony/object-mapper is installed, the DTO also gets the <info>#[Map]</info> attribute,
+so that <info>ObjectMapperInterface::map()</info> copies it onto the entity.
