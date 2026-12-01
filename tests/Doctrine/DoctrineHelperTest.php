@@ -11,14 +11,66 @@
 
 namespace Symfony\Bundle\MakerBundle\Tests\Doctrine;
 
+use Composer\InstalledVersions;
+use Composer\Semver\VersionParser;
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\DBAL\Platforms\OraclePlatform;
 use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\MakerBundle\Doctrine\DoctrineHelper;
+use Symfony\Bundle\MakerBundle\MakerBundle;
+use Symfony\Bundle\MakerBundle\Tests\Doctrine\fixtures\doctrine_helper\Entity\Book;
+use Symfony\Component\Config\Loader\LoaderInterface;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\HttpKernel\Kernel;
 
 class DoctrineHelperTest extends TestCase
 {
+    private ?Kernel $kernel = null;
+
+    protected function tearDown(): void
+    {
+        $this->kernel?->shutdown();
+    }
+
+    public function testGetEntitiesForAutocomplete()
+    {
+        $doctrineHelper = $this->bootDoctrineHelper();
+
+        $this->assertSame(['Author', 'Book'], $doctrineHelper->getEntitiesForAutocomplete());
+        // listing the entities needs none of their metadata
+        $this->assertSame([], $this->getLoadedMetadata());
+    }
+
+    public function testCreateDoctrineDetails()
+    {
+        $doctrineHelper = $this->bootDoctrineHelper();
+
+        $this->assertSame('id', $doctrineHelper->createDoctrineDetails(Book::class)->getIdentifier());
+        // the metadata of the other entities is not loaded
+        $this->assertSame([Book::class], $this->getLoadedMetadata());
+
+        $this->assertNull($doctrineHelper->createDoctrineDetails(self::class));
+        $this->assertNull($doctrineHelper->createDoctrineDetails(Book::class.'Missing'));
+    }
+
+    public function testIsClassAMappedEntity()
+    {
+        $doctrineHelper = $this->bootDoctrineHelper();
+
+        $this->assertTrue($doctrineHelper->isClassAMappedEntity(Book::class));
+        // the metadata of the other entities is not loaded
+        $this->assertSame([Book::class], $this->getLoadedMetadata());
+
+        $this->assertFalse($doctrineHelper->isClassAMappedEntity(self::class));
+        // the name of the Book entity starts with this one, which is no entity
+        $this->assertFalse($doctrineHelper->isClassAMappedEntity(substr(Book::class, 0, -1)));
+    }
+
     /**
      * @dataProvider getTypeConstantTests
      */
@@ -91,5 +143,102 @@ class DoctrineHelperTest extends TestCase
         yield 'jsonb' => ['jsonb', 'array'];
         yield 'simple_array' => ['simple_array', 'array'];
         yield 'datetime_immutable' => [Types::DATETIME_IMMUTABLE, '\\DateTimeImmutable'];
+    }
+
+    private function bootDoctrineHelper(): DoctrineHelper
+    {
+        $this->kernel = new DoctrineHelperTestKernel('dev', true);
+        // compiling the container warms up its cache, which loads the metadata of every entity to
+        // generate their proxies with ORM 2: boot again to get an entity manager that loaded none
+        $this->kernel->boot();
+        $this->kernel->shutdown();
+        $this->kernel->boot();
+
+        return $this->kernel->getContainer()->get('maker.doctrine_helper');
+    }
+
+    /**
+     * @return string[] The classes whose metadata the entity manager loaded
+     */
+    private function getLoadedMetadata(): array
+    {
+        return array_keys($this->kernel->getContainer()->get('doctrine')->getManager()->getMetadataFactory()->getLoadedMetadata());
+    }
+}
+
+class DoctrineHelperTestKernel extends Kernel implements CompilerPassInterface
+{
+    use MicroKernelTrait;
+
+    public function registerBundles(): array
+    {
+        return [
+            new FrameworkBundle(),
+            new DoctrineBundle(),
+            new MakerBundle(),
+        ];
+    }
+
+    protected function configureContainer(ContainerBuilder $c, LoaderInterface $loader): void
+    {
+        $c->loadFromExtension('framework', [
+            'secret' => 123,
+            'router' => [
+                'utf8' => true,
+            ],
+            'http_method_override' => false,
+            'handle_all_throwables' => true,
+            'php_errors' => [
+                'log' => true,
+            ],
+        ]);
+
+        $c->loadFromExtension('maker', [
+            'root_namespace' => 'Symfony\Bundle\MakerBundle\Tests\Doctrine\fixtures\doctrine_helper',
+        ]);
+
+        $orm = [
+            'mappings' => [
+                'DoctrineHelper' => [
+                    'is_bundle' => false,
+                    'dir' => __DIR__.'/fixtures/doctrine_helper/Entity',
+                    'prefix' => 'Symfony\Bundle\MakerBundle\Tests\Doctrine\fixtures\doctrine_helper\Entity',
+                    'type' => 'attribute',
+                ],
+            ],
+        ];
+
+        if (InstalledVersions::satisfies(new VersionParser(), 'doctrine/doctrine-bundle', '<3.1')) {
+            // Deprecated since doctrine-bundle 3.1 and only accepts false since 3.0
+            $orm['controller_resolver'] = [
+                'auto_mapping' => false,
+            ];
+        }
+
+        if (InstalledVersions::satisfies(new VersionParser(), 'doctrine/doctrine-bundle', '^2.8')) {
+            $orm['enable_lazy_ghost_objects'] = true;
+        }
+
+        if (\PHP_VERSION_ID >= 80400 && InstalledVersions::satisfies(new VersionParser(), 'doctrine/doctrine-bundle', '^2.15')) {
+            $orm['enable_native_lazy_objects'] = true;
+        }
+
+        $c->prependExtensionConfig('doctrine', [
+            'dbal' => [
+                'driver' => 'pdo_sqlite',
+                'url' => 'sqlite:///fake',
+            ],
+            'orm' => $orm,
+        ]);
+    }
+
+    public function process(ContainerBuilder $container): void
+    {
+        $container->getDefinition('maker.doctrine_helper')->setPublic(true);
+    }
+
+    public function getProjectDir(): string
+    {
+        return __DIR__.'/../tmp/doctrine_helper';
     }
 }
