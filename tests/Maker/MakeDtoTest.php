@@ -33,9 +33,9 @@ class MakeDtoTest extends MakerTestCase
                     'ContactInput',
                 ]);
 
-                self::assertStringContainsString('src/Dto/ContactInput.php', $output);
+                self::assertStringContainsString('src/Controller/Input/ContactInput.php', $output);
                 self::assertStringContainsString('#[MapRequestPayload] ContactInput $contactInput', $output);
-                self::assertFileEquals(self::EXPECTED_PATH.'ContactInput.php', $runner->getPath('src/Dto/ContactInput.php'));
+                self::assertFileEquals(self::EXPECTED_PATH.'ContactInput.php', $runner->getPath('src/Controller/Input/ContactInput.php'));
             }),
         ];
 
@@ -43,7 +43,17 @@ class MakeDtoTest extends MakerTestCase
             ->run(static function (MakerTestRunner $runner) {
                 $runner->runMaker([], 'ContactInput --no-interaction');
 
-                self::assertFileEquals(self::EXPECTED_PATH.'ContactInput.php', $runner->getPath('src/Dto/ContactInput.php'));
+                self::assertFileEquals(self::EXPECTED_PATH.'ContactInput.php', $runner->getPath('src/Controller/Input/ContactInput.php'));
+            }),
+        ];
+
+        yield 'it_generates_the_dto_of_a_form_with_the_forms' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                // as the help shows, a full class name puts the DTO next to the form that uses it
+                $runner->runMaker([], '"\App\Form\Input\ContactInput" --no-interaction');
+
+                self::assertFileExists($runner->getPath('src/Form/Input/ContactInput.php'));
+                self::assertStringContainsString('namespace App\Form\Input;', file_get_contents($runner->getPath('src/Form/Input/ContactInput.php')));
             }),
         ];
 
@@ -60,7 +70,7 @@ class MakeDtoTest extends MakerTestCase
                 ]);
 
                 self::assertStringContainsString('composer require symfony/object-mapper', $output);
-                self::assertFileEquals(self::EXPECTED_PATH.'ProductInput.php', $runner->getPath('src/Dto/ProductInput.php'));
+                self::assertFileEquals(self::EXPECTED_PATH.'ProductInput.php', $runner->getPath('src/Controller/Input/ProductInput.php'));
 
                 self::runDtoTest($runner, 'it_validates_the_dto.php');
             }),
@@ -73,7 +83,7 @@ class MakeDtoTest extends MakerTestCase
 
                 $runner->runMaker([], 'ProductInput Product --no-interaction');
 
-                self::assertFileEquals(self::EXPECTED_PATH.'ProductInput.php', $runner->getPath('src/Dto/ProductInput.php'));
+                self::assertFileEquals(self::EXPECTED_PATH.'ProductInput.php', $runner->getPath('src/Controller/Input/ProductInput.php'));
             }),
         ];
 
@@ -86,7 +96,7 @@ class MakeDtoTest extends MakerTestCase
                 $output = $runner->runMaker([], 'ProductInput Product --no-interaction');
 
                 self::assertStringContainsString('ObjectMapperInterface::map()', $output);
-                self::assertFileEquals(self::EXPECTED_PATH.'ProductInputMappedToTheEntity.php', $runner->getPath('src/Dto/ProductInput.php'));
+                self::assertFileEquals(self::EXPECTED_PATH.'ProductInputMappedToTheEntity.php', $runner->getPath('src/Controller/Input/ProductInput.php'));
 
                 self::runDtoTest($runner, 'it_maps_the_dto_to_the_entity.php');
             }),
@@ -100,7 +110,7 @@ class MakeDtoTest extends MakerTestCase
                 $output = $runner->runMaker([], 'ProductInput "\App\Enum\ProductStatus" --no-interaction', allowedToFail: true);
 
                 self::assertStringContainsString('The class "App\Enum\ProductStatus" is not a Doctrine entity.', $output);
-                self::assertFileDoesNotExist($runner->getPath('src/Dto/ProductInput.php'));
+                self::assertFileDoesNotExist($runner->getPath('src/Controller/Input/ProductInput.php'));
             }),
         ];
 
@@ -109,7 +119,7 @@ class MakeDtoTest extends MakerTestCase
                 $output = $runner->runMaker([], '--no-interaction', allowedToFail: true);
 
                 self::assertStringContainsString('The "name" argument is required when the command runs without asking.', $output);
-                self::assertDirectoryDoesNotExist($runner->getPath('src/Dto'));
+                self::assertDirectoryDoesNotExist($runner->getPath('src/Controller/Input'));
             }),
         ];
     }

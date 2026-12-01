@@ -80,7 +80,9 @@ final class MakeDto extends AbstractMaker
             throw new RuntimeCommandException('The "name" argument is required when the command runs without asking.');
         }
 
-        $dtoClassNameDetails = $generator->createClassNameDetails($name, 'Dto\\');
+        // named after what the DTO is for: the input of a controller, unless a full class name
+        // such as \App\Form\Input\ProductInput puts the DTO of a form with the forms
+        $dtoClassNameDetails = $generator->createClassNameDetails($name, 'Controller\\Input\\');
         $dtoClassData = ClassData::create($dtoClassNameDetails->getFullName());
 
         $entityClass = null;
