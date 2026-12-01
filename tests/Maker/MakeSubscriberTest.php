@@ -82,5 +82,17 @@ class MakeSubscriberTest extends MakerTestCase
                 );
             }),
         ];
+
+        yield 'it_makes_subscriber_non_interactively' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $output = $runner->runMaker([], 'FooBar kernel.request --no-interaction');
+
+                self::assertStringContainsString('The "make:subscriber" command is deprecated', $output);
+                self::assertStringContainsString(
+                    'RequestEvent::class => \'onRequestEvent\'',
+                    file_get_contents($runner->getPath('src/EventSubscriber/FooBarSubscriber.php'))
+                );
+            }),
+        ];
     }
 }

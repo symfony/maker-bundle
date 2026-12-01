@@ -243,6 +243,50 @@ class MakeListenerTest extends MakerTestCase
                 );
             }),
         ];
+
+        yield 'it_makes_subscriber_non_interactively' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker([], 'FooBarSubscriber kernel.request --no-interaction');
+
+                self::assertFileEquals(
+                    self::EXPECTED_SUBSCRIBER_PATH.'FooBarSubscriber.php',
+                    $runner->getPath('src/EventSubscriber/FooBarSubscriber.php')
+                );
+                self::assertFileDoesNotExist($runner->getPath('src/EventListener/FooBarSubscriberListener.php'));
+            }),
+        ];
+
+        yield 'it_makes_listener_non_interactively' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker([], 'FooBarListener kernel.request --no-interaction');
+
+                self::assertFileEquals(
+                    self::EXPECTED_LISTENER_PATH.'FooBarListener.php',
+                    $runner->getPath('src/EventListener/FooBarListener.php')
+                );
+            }),
+        ];
+
+        yield 'it_makes_listener_without_conventional_name_non_interactively' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                // a listener, the default answer of the question asked in interactive mode
+                $runner->runMaker([], 'foo kernel.request --no-interaction');
+
+                self::assertFileEquals(
+                    self::EXPECTED_LISTENER_PATH.'FooListener.php',
+                    $runner->getPath('src/EventListener/FooListener.php')
+                );
+            }),
+        ];
+
+        yield 'it_requires_the_event_non_interactively' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $output = $runner->runMaker([], 'FooBarListener --no-interaction', true);
+
+                self::assertStringContainsString('Pass the name of the class and the event to listen to', $output);
+                self::assertFileDoesNotExist($runner->getPath('src/EventListener/FooBarListener.php'));
+            }),
+        ];
     }
 
     protected function getMakerClass(): string
