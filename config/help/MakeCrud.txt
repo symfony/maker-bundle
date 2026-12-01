@@ -9,3 +9,8 @@ The controller class is asked for too, and defaults to the entity name plus
 a script or when the terminal is not interactive:
 
 <info>php %command.full_name% BlogPost --controller-class=BlogPostAdminController --no-interaction</info>
+
+With <info>--as-form-type</info> (Symfony 8.2+), no form class is generated: the form is declared
+on the entity, which gets the <comment>#[AsFormType]</comment> and <comment>#[FormField]</comment> attributes.
+
+<info>php %command.full_name% BlogPost --as-form-type</info>

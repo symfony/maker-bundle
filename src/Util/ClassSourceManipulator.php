@@ -416,6 +416,63 @@ final class ClassSourceManipulator
         $this->updateSourceCodeFromNewStmts();
     }
 
+    /**
+     * Adds an attribute to a property declared in the body of the class or promoted by its constructor,
+     * unless the property already has it.
+     *
+     * @return bool false when the class does not declare the property, like one it inherits or gets from a trait
+     */
+    public function addAttributeToProperty(string $propertyName, string $attributeClass, array $options = []): bool
+    {
+        $propertyNode = $this->findDeclaredPropertyNode($propertyName);
+
+        if (null === $propertyNode) {
+            return false;
+        }
+
+        foreach ($propertyNode->attrGroups as $attributeGroup) {
+            foreach ($attributeGroup->attrs as $attribute) {
+                if ($attributeClass === $attribute->name->getAttribute('resolvedName')?->toString()) {
+                    return true;
+                }
+            }
+        }
+
+        $attribute = $this->buildAttributeNode($attributeClass, $options);
+        $attribute->name = new Node\Name($this->addUseStatementIfNecessary($attributeClass));
+
+        // adding a use statement parses the code again, so the property is looked up again
+        $propertyNode = $this->findDeclaredPropertyNode($propertyName);
+        $propertyNode->attrGroups[] = new Node\AttributeGroup([$attribute]);
+
+        $this->updateSourceCodeFromNewStmts();
+
+        return true;
+    }
+
+    private function findDeclaredPropertyNode(string $propertyName): Node\Stmt\Property|Node\Param|null
+    {
+        foreach ($this->getClassNode()->stmts as $node) {
+            if (!$node instanceof Node\Stmt\Property) {
+                continue;
+            }
+
+            foreach ($node->props as $property) {
+                if ($property->name->toString() === $propertyName) {
+                    return $node;
+                }
+            }
+        }
+
+        foreach ($this->getConstructorNode()?->params ?? [] as $param) {
+            if (0 !== $param->flags && $param->var instanceof Node\Expr\Variable && $param->var->name === $propertyName) {
+                return $param;
+            }
+        }
+
+        return null;
+    }
+
     private function addCustomGetter(string $propertyName, string $methodName, $returnType, bool $isReturnTypeNullable, array $commentLines = [], $typeCast = null): void
     {
         $propertyFetch = new Node\Expr\PropertyFetch(new Node\Expr\Variable('this'), $propertyName);
@@ -733,7 +790,7 @@ final class ClassSourceManipulator
                     )
                 );
             } else {
-                throw new \Exception('Unknown relation type');
+                throw new \Exception('Unknown relation type.');
             }
         }
 

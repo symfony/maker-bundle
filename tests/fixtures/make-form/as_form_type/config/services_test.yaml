@@ -1,0 +1,5 @@
+services:
+    # no controller of the app creates a form, so the test gets the form factory from the container
+    test.form.factory:
+        alias: form.factory
+        public: true
