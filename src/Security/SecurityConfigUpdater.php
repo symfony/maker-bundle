@@ -53,6 +53,28 @@ final class SecurityConfigUpdater
     /**
      * Updates security.yaml contents based on a new User class.
      */
+    /**
+     * Enables oidc_login on the firewall, with the built-in "oidc" user provider when $userProviderClass is null.
+     *
+     * @param array<string, mixed> $oidcLogin
+     */
+    public function updateForOidcLogin(string $yamlSource, string $firewallName, array $oidcLogin, ?string $userProviderClass, bool $logout): string
+    {
+        $this->createYamlSourceManipulator($yamlSource);
+        $this->removeMemoryProviderIfIsSingleConfigured();
+
+        $newData = $this->manipulator->getData();
+        $newData['security']['providers']['app_user_provider'] = null === $userProviderClass ? ['oidc' => null] : ['id' => $userProviderClass];
+        $newData['security']['firewalls'][$firewallName]['provider'] = 'app_user_provider';
+        $newData['security']['firewalls'][$firewallName]['oidc_login'] = $oidcLogin;
+
+        if ($logout) {
+            $newData['security']['firewalls'][$firewallName]['logout'] = ['path' => 'app_logout'];
+        }
+
+        return $this->getYamlContentsFromData($newData);
+    }
+
     public function updateForUserClass(string $yamlSource, UserClassConfiguration $userConfig, string $userClass): string
     {
         $this->createYamlSourceManipulator($yamlSource);
