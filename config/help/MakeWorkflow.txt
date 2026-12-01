@@ -1,0 +1,14 @@
+The <info>%command.name%</info> command generates a new workflow class, defined with the
+<info>#[AsWorkflow]</info> attribute of Symfony 8.2.
+
+<info>php %command.full_name% BlogPublishingWorkflow BlogPost</info>
+
+If an argument is missing, the command will ask for it interactively, then for the
+transitions of the workflow. Each transition moves the subjects from a place to another,
+and the subjects start in the first place. Pass the transitions with the <info>--transition</info>
+option, written as <info>name:from:to</info>, to skip the questions:
+
+<info>php %command.full_name% BlogPublishingWorkflow BlogPost --transition=to_review:draft:reviewed --transition=publish:reviewed:published</info>
+
+The workflow keeps the place of each subject in its <info>marking</info> property. When the class
+of the subjects does not have one, the command adds it, with its getter and setter.

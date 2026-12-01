@@ -38,6 +38,7 @@ use Symfony\Bundle\MakerBundle\Maker\MakeUser;
 use Symfony\Bundle\MakerBundle\Maker\MakeValidator;
 use Symfony\Bundle\MakerBundle\Maker\MakeVoter;
 use Symfony\Bundle\MakerBundle\Maker\MakeWebhook;
+use Symfony\Bundle\MakerBundle\Maker\MakeWorkflow;
 use Symfony\Bundle\MakerBundle\Maker\Security\MakeCustomAuthenticator;
 use Symfony\Bundle\MakerBundle\Maker\Security\MakeFormLogin;
 
@@ -209,6 +210,14 @@ return static function (ContainerConfigurator $container) {
     $services->set('maker.maker.make_webhook', MakeWebhook::class)
         ->args([
             service('maker.file_manager'),
+            service('maker.generator'),
+        ])
+        ->tag('maker.command');
+
+    $services->set('maker.maker.make_workflow', MakeWorkflow::class)
+        ->args([
+            service('maker.file_manager'),
+            service('maker.doctrine_helper'),
             service('maker.generator'),
         ])
         ->tag('maker.command');

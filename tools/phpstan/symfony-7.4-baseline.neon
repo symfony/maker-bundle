@@ -11,3 +11,21 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: ../../src/Maker/MakeMessengerMiddleware.php
+
+		-
+			message: '#^Class Symfony\\Component\\Workflow\\Attribute\\AsWorkflow not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../src/Maker/MakeWorkflow.php
+
+		-
+			message: '#^Class Symfony\\Component\\Workflow\\Attribute\\Transition not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../src/Maker/MakeWorkflow.php
+
+		-
+			message: '#^Class Symfony\\Component\\Workflow\\WorkflowTrait not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../src/Maker/MakeWorkflow.php
