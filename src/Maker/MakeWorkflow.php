@@ -123,7 +123,7 @@ final class MakeWorkflow extends AbstractMaker
                 null,
                 static function (?string $name) use ($transitions) {
                     if (null !== $name) {
-                        return self::validateName($name, 'transition');
+                        return self::validateName($name);
                     }
 
                     // the first transition cannot be skipped
@@ -208,16 +208,16 @@ final class MakeWorkflow extends AbstractMaker
     private static function createPlaceQuestion(string $question, ?string $default, array $places): Question
     {
         $question = new Question($question, $default);
-        $question->setValidator(static fn (?string $place) => self::validateName($place, 'place'));
+        $question->setValidator(static fn (?string $place) => self::validateName($place));
         $question->setAutocompleterValues($places);
 
         return $question;
     }
 
-    private static function validateName(?string $name, string $type): string
+    private static function validateName(?string $name): string
     {
         if (!preg_match(self::NAME_PATTERN, $name ?? '')) {
-            throw new RuntimeCommandException(\sprintf('"%s" is not a valid %s name: use letters, digits and underscores, starting with a letter.', $name, $type));
+            throw new RuntimeCommandException(\sprintf('"%s" is not a valid name: name the transitions and the places with letters, digits and underscores, starting with a letter.', $name));
         }
 
         return $name;
@@ -246,9 +246,9 @@ final class MakeWorkflow extends AbstractMaker
             }
 
             [$name, $from, $to] = $parts;
-            self::validateName($name, 'transition');
-            self::validateName($from, 'place');
-            self::validateName($to, 'place');
+            self::validateName($name);
+            self::validateName($from);
+            self::validateName($to);
 
             $constant = strtoupper(Str::asSnakeCase($name));
 
@@ -257,7 +257,7 @@ final class MakeWorkflow extends AbstractMaker
             }
 
             if (isset($transitions[$constant]) && $transitions[$constant]['name'] !== $name) {
-                throw new RuntimeCommandException(\sprintf('The "%s" and "%s" transitions would have the same constant: %s.', $transitions[$constant]['name'], $name, $constant));
+                throw new RuntimeCommandException(\sprintf('The "%s" and "%s" transitions would have the same "%s" constant.', $transitions[$constant]['name'], $name, $constant));
             }
 
             $transitions[$constant]['name'] = $name;
