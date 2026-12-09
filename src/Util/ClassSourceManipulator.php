@@ -509,12 +509,27 @@ final class ClassSourceManipulator
             $attributes[] = $this->buildAttributeNode(JoinColumn::class, ['nullable' => false], 'ORM');
         }
 
-        $this->addProperty(
-            name: $relation->getPropertyName(),
-            defaultValue: null,
-            attributes: $attributes,
-            propertyType: '?'.$typeHint,
-        );
+        // without a setter, a required relation with a non-nullable getter is only ever set
+        // by the constructor, so the property never holds null
+        $isPropertyNullable = $relation->isNullable()
+            || !$relation->shouldAvoidSetter()
+            || !$relation->getCustomReturnType()
+            || $relation->isCustomReturnTypeNullable();
+
+        if ($isPropertyNullable) {
+            $this->addProperty(
+                name: $relation->getPropertyName(),
+                defaultValue: null,
+                attributes: $attributes,
+                propertyType: '?'.$typeHint,
+            );
+        } else {
+            $this->addProperty(
+                name: $relation->getPropertyName(),
+                attributes: $attributes,
+                propertyType: $typeHint,
+            );
+        }
 
         $this->addGetter(
             $relation->getPropertyName(),

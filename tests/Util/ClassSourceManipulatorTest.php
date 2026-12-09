@@ -374,6 +374,20 @@ class ClassSourceManipulatorTest extends TestCase
             ),
         ];
 
+        yield 'many_to_one_not_nullable_no_setter' => [
+            'User_simple.php',
+            'User_simple_not_nullable_no_setter.php',
+            new RelationManyToOne(
+                propertyName: 'category',
+                targetClassName: \App\Entity\Category::class,
+                mapInverseRelation: false,
+                avoidSetter: true,
+                isCustomReturnTypeNullable: false,
+                customReturnType: 'Category',
+                isOwning: true,
+            ),
+        ];
+
         yield 'many_to_one_nullable' => [
             'User_simple.php',
             'User_simple_nullable.php',
