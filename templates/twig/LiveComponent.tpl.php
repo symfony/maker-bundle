@@ -6,7 +6,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
-final class <?= $class_name."\n" ?>
+<?= $class_data->getClassDeclaration()."\n" ?>
 {
     use DefaultActionTrait;
 }

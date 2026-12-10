@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Tests\Maker;
 use Symfony\Bundle\MakerBundle\Maker\MakeTwigComponent;
 use Symfony\Bundle\MakerBundle\Test\MakerTestCase;
 use Symfony\Bundle\MakerBundle\Test\MakerTestRunner;
+use Symfony\Component\Yaml\Yaml;
 
 class MakeTwigComponentTest extends MakerTestCase
 {
@@ -27,6 +28,7 @@ class MakeTwigComponentTest extends MakerTestCase
                 self::assertStringContainsString('src/Twig/Components/Alert.php', $output);
                 self::assertStringContainsString('templates/components/Alert.html.twig', $output);
                 self::assertStringContainsString('To render the component, use <twig:Alert />.', $output);
+                self::assertStringContainsString("final class Alert\n", file_get_contents($runner->getPath('src/Twig/Components/Alert.php')));
 
                 $runner->copy(
                     'make-twig-component/tests/it_generates_twig_component.php',
@@ -34,6 +36,23 @@ class MakeTwigComponentTest extends MakerTestCase
                 );
                 $runner->replaceInFile('tests/GeneratedTwigComponentTest.php', '{name}', 'Alert');
                 $runner->runTests();
+            }),
+        ];
+
+        yield 'it_generates_a_non_final_twig_component' => [self::buildMakerTest()
+            ->addExtraDependencies('symfony/ux-twig-component', 'symfony/twig-bundle')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/dev/maker.yaml',
+                    Yaml::dump(['when@dev' => ['maker' => ['generate_final_classes' => false]]])
+                );
+
+                $runner->runMaker([], 'Alert --no-interaction');
+
+                $componentContents = file_get_contents($runner->getPath('src/Twig/Components/Alert.php'));
+
+                self::assertStringContainsString("\nclass Alert\n", $componentContents);
+                self::assertStringNotContainsString('final', $componentContents);
             }),
         ];
 
@@ -86,6 +105,7 @@ class MakeTwigComponentTest extends MakerTestCase
                 self::assertStringContainsString('src/Twig/Components/Alert.php', $output);
                 self::assertStringContainsString('templates/components/Alert.html.twig', $output);
                 self::assertStringContainsString('To render the component, use <twig:Alert />.', $output);
+                self::assertStringContainsString("final class Alert\n", file_get_contents($runner->getPath('src/Twig/Components/Alert.php')));
 
                 $runner->copy(
                     'make-twig-component/tests/it_generates_live_component.php',
@@ -93,6 +113,23 @@ class MakeTwigComponentTest extends MakerTestCase
                 );
                 $runner->replaceInFile('tests/GeneratedLiveComponentTest.php', '{name}', 'Alert');
                 $runner->runTests();
+            }),
+        ];
+
+        yield 'it_generates_a_non_final_live_component' => [self::buildMakerTest()
+            ->addExtraDependencies('symfony/ux-live-component', 'symfony/twig-bundle')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/dev/maker.yaml',
+                    Yaml::dump(['when@dev' => ['maker' => ['generate_final_classes' => false]]])
+                );
+
+                $runner->runMaker([], 'Alert --live --no-interaction');
+
+                $componentContents = file_get_contents($runner->getPath('src/Twig/Components/Alert.php'));
+
+                self::assertStringContainsString("\nclass Alert\n", $componentContents);
+                self::assertStringNotContainsString('final', $componentContents);
             }),
         ];
 
