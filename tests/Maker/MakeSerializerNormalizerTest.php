@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Tests\Maker;
 use Symfony\Bundle\MakerBundle\Maker\MakeSerializerNormalizer;
 use Symfony\Bundle\MakerBundle\Test\MakerTestCase;
 use Symfony\Bundle\MakerBundle\Test\MakerTestRunner;
+use Symfony\Component\Yaml\Yaml;
 
 class MakeSerializerNormalizerTest extends MakerTestCase
 {
@@ -53,6 +54,22 @@ class MakeSerializerNormalizerTest extends MakerTestCase
                     \dirname(__DIR__).'/fixtures/make-serializer-normalizer/EntityFixtureNormalizer.php',
                     $runner->getPath('src/Serializer/Normalizer/EntityFixtureNormalizer.php')
                 );
+            }),
+        ];
+
+        yield 'it_makes_a_non_final_serializer_normalizer' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/dev/maker.yaml',
+                    Yaml::dump(['when@dev' => ['maker' => ['generate_final_classes' => false]]])
+                );
+
+                $runner->runMaker(['FooBarNormalizer']);
+
+                $normalizerContents = file_get_contents($runner->getPath('src/Serializer/Normalizer/FooBarNormalizer.php'));
+
+                self::assertStringContainsString("\nclass FooBarNormalizer implements NormalizerInterface\n", $normalizerContents);
+                self::assertStringNotContainsString('final', $normalizerContents);
             }),
         ];
     }

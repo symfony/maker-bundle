@@ -6,7 +6,7 @@ use App\Entity\EntityFixture;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
-class EntityFixtureNormalizer implements NormalizerInterface
+final class EntityFixtureNormalizer implements NormalizerInterface
 {
     public function __construct(
         #[Autowire(service: 'serializer.normalizer.object')]

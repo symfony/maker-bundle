@@ -16,6 +16,7 @@ use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\FileManager;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
+use Symfony\Bundle\MakerBundle\Util\ClassSource\Model\ClassData;
 use Symfony\Bundle\MakerBundle\Util\UseStatementGenerator;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -81,6 +82,8 @@ final class MakeSerializerNormalizer extends AbstractMaker
         }
 
         $generator->generateClass($normalizerClassNameDetails->getFullName(), 'serializer/Normalizer.tpl.php', [
+            // applies the "generate_final_classes" config to the class declaration
+            'class_data' => ClassData::create('\\'.$normalizerClassNameDetails->getFullName()),
             'use_statements' => $useStatements,
             'entity_exists' => $entityExists,
             'entity_name' => $entityDetails->getShortName(),
