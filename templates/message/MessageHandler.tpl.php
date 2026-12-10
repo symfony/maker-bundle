@@ -5,7 +5,7 @@ namespace <?= $namespace; ?>;
 <?= $use_statements; ?>
 
 #[AsMessageHandler]
-final class <?= $class_name ?>
+<?= $class_data->getClassDeclaration()."\n" ?>
 {
     public function __invoke(<?= $message_class_name ?> $message): void
     {

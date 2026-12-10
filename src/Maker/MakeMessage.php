@@ -17,6 +17,7 @@ use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\FileManager;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
+use Symfony\Bundle\MakerBundle\Util\ClassSource\Model\ClassData;
 use Symfony\Bundle\MakerBundle\Util\UseStatementGenerator;
 use Symfony\Bundle\MakerBundle\Util\YamlSourceManipulator;
 use Symfony\Component\Console\Command\Command;
@@ -118,6 +119,8 @@ final class MakeMessage extends AbstractMaker
             $messageClassNameDetails->getFullName(),
             'message/Message.tpl.php',
             [
+                // applies the "generate_final_classes" config to the class declaration
+                'class_data' => ClassData::create('\\'.$messageClassNameDetails->getFullName()),
                 'use_statements' => $useStatements,
                 'transport' => $chosenTransport,
             ]
@@ -132,6 +135,7 @@ final class MakeMessage extends AbstractMaker
             $handlerClassNameDetails->getFullName(),
             'message/MessageHandler.tpl.php',
             [
+                'class_data' => ClassData::create('\\'.$handlerClassNameDetails->getFullName()),
                 'use_statements' => $useStatements,
                 'message_class_name' => $messageClassNameDetails->getShortName(),
             ]
