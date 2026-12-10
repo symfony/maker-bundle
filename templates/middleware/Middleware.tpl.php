@@ -7,7 +7,7 @@ namespace <?= $namespace; ?>;
 <?php if ($bus): ?>
 #[AsMessageMiddleware(bus: '<?= $bus ?>')]
 <?php endif ?>
-final class <?= $class_name; ?> implements MiddlewareInterface
+<?= $class_data->getClassDeclaration() ?> implements MiddlewareInterface
 {
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
     {

@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Tests\Maker;
 use Symfony\Bundle\MakerBundle\Maker\MakeMessengerMiddleware;
 use Symfony\Bundle\MakerBundle\Test\MakerTestCase;
 use Symfony\Bundle\MakerBundle\Test\MakerTestRunner;
+use Symfony\Component\Yaml\Yaml;
 
 class MakeMessengerMiddlewareTest extends MakerTestCase
 {
@@ -33,6 +34,7 @@ class MakeMessengerMiddlewareTest extends MakerTestCase
                     ]);
 
                 self::assertFileExists($runner->getPath('src/Middleware/CustomMiddleware.php'));
+                self::assertStringContainsString('final class CustomMiddleware implements MiddlewareInterface', file_get_contents($runner->getPath('src/Middleware/CustomMiddleware.php')));
                 self::assertMiddlewareIsAddedToBus($runner, $output, '*');
             }),
         ];
@@ -43,6 +45,22 @@ class MakeMessengerMiddlewareTest extends MakerTestCase
 
                 self::assertFileExists($runner->getPath('src/Middleware/CustomMiddleware.php'));
                 self::assertMiddlewareIsAddedToBus($runner, $output, '*');
+            }),
+        ];
+
+        yield 'it_generates_a_non_final_messenger_middleware' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/dev/maker.yaml',
+                    Yaml::dump(['when@dev' => ['maker' => ['generate_final_classes' => false]]])
+                );
+
+                $runner->runMaker([], 'CustomMiddleware --no-interaction');
+
+                $middlewareContents = file_get_contents($runner->getPath('src/Middleware/CustomMiddleware.php'));
+
+                self::assertStringContainsString("\nclass CustomMiddleware implements MiddlewareInterface", $middlewareContents);
+                self::assertStringNotContainsString('final', $middlewareContents);
             }),
         ];
 
