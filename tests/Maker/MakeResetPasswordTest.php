@@ -57,6 +57,10 @@ class MakeResetPasswordTest extends MakerTestCase
                     self::assertFileExists($runner->getPath($file));
                 }
 
+                // the constructor sets the user, so the property is not nullable
+                $resetPasswordRequestEntityContents = file_get_contents($runner->getPath('src/Entity/ResetPasswordRequest.php'));
+                self::assertStringContainsString('private User $user;', $resetPasswordRequestEntityContents);
+
                 $configFileContents = file_get_contents($runner->getPath('config/packages/reset_password.yaml'));
 
                 // Flex recipe adds comments in reset_password.yaml, check file was replaced by maker
