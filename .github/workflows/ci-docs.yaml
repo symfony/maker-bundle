@@ -36,6 +36,6 @@ jobs:
           key: ${{ runner.os }}-doctor-rst-${{ steps.extract_base_branch.outputs.branch }}
 
       - name: "Run DOCtor-RST"
-        uses: docker://oskarstark/doctor-rst:1.64.0
+        uses: docker://ghcr.io/oskarstark/doctor-rst:1.90.0
         with:
           args: --short --error-format=github --cache-file=/github/workspace/.cache/doctor-rst.cache
