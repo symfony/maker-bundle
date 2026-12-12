@@ -5,7 +5,7 @@ namespace App\Serializer\Normalizer;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
-class FooBarNormalizer implements NormalizerInterface
+final class FooBarNormalizer implements NormalizerInterface
 {
     public function __construct(
         #[Autowire(service: 'serializer.normalizer.object')]
