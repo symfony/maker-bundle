@@ -8,7 +8,7 @@ namespace <?= $namespace; ?>;
     name: '<?= $command_name; ?>',
     description: 'Add a short description for your command',
 )]
-class <?= $class_name; ?>
+<?= $class_data->getClassDeclaration()."\n"; ?>
 {
     public function __invoke(
         SymfonyStyle $io,

@@ -57,6 +57,32 @@ class MakeCommandTest extends MakerTestCase
 
                 self::assertStringContainsString('use Symfony\Component\Console\Attribute\AsCommand;', $commandFileContents);
                 self::assertStringContainsString('#[AsCommand(', $commandFileContents);
+                self::assertStringContainsString("\nfinal class FooCommand\n", $commandFileContents);
+            }),
+        ];
+
+        yield 'it_makes_a_non_final_command' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/dev/maker.yaml',
+                    Yaml::dump(['when@dev' => ['maker' => ['generate_final_classes' => false]]])
+                );
+
+                $runner->runMaker([
+                    // command name
+                    'app:foo',
+                    // no argument
+                    '',
+                    // no option
+                    '',
+                ]);
+
+                self::runCommandTest($runner, 'it_makes_a_command.php');
+
+                $commandFileContents = file_get_contents($runner->getPath('src/Command/FooCommand.php'));
+
+                self::assertStringContainsString("\nclass FooCommand\n", $commandFileContents);
+                self::assertStringNotContainsString('final', $commandFileContents);
             }),
         ];
 

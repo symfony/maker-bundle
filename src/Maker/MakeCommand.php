@@ -18,6 +18,7 @@ use Symfony\Bundle\MakerBundle\FileManager;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
 use Symfony\Bundle\MakerBundle\Str;
+use Symfony\Bundle\MakerBundle\Util\ClassSource\Model\ClassData;
 use Symfony\Bundle\MakerBundle\Util\EnumHelper;
 use Symfony\Bundle\MakerBundle\Util\PhpCompatUtil;
 use Symfony\Bundle\MakerBundle\Util\UseStatementGenerator;
@@ -158,6 +159,8 @@ final class MakeCommand extends AbstractMaker
             $commandClassNameDetails->getFullName(),
             'command/Command.tpl.php',
             [
+                // applies the "generate_final_classes" config to the class declaration
+                'class_data' => ClassData::create('\\'.$commandClassNameDetails->getFullName()),
                 'use_statements' => $useStatements,
                 'command_name' => $commandName,
                 'command_parameters' => [
