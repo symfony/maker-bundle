@@ -17,6 +17,7 @@ use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\FileManager;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
+use Symfony\Bundle\MakerBundle\Util\ClassSource\Model\ClassData;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -81,6 +82,8 @@ final class MakeTwigComponent extends AbstractMaker
             $factory->getFullName(),
             $live ? 'twig/LiveComponent.tpl.php' : 'twig/Component.tpl.php',
             [
+                // applies the "generate_final_classes" config to the class declaration
+                'class_data' => ClassData::create('\\'.$factory->getFullName()),
                 'live' => $live,
             ]
         );
