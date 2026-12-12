@@ -395,6 +395,50 @@ class MakeCrudTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_generates_crud_with_the_form_declared_on_the_entity' => [self::buildMakerTest()
+            // the #[AsFormType] attribute exists since Symfony 8.2
+            ->addRequiredPackageVersion('symfony/form', '>=8.2')
+            ->addExtraDependencies('symfony/test-pack')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-crud/SweetFood.php',
+                    'src/Entity/SweetFood.php'
+                );
+
+                $output = $runner->runMaker([], '--no-interaction SweetFood --as-form-type --with-tests');
+
+                self::assertStringContainsString('src/Entity/SweetFood.php', $output);
+                self::assertStringNotContainsString('src/Form/', $output);
+                self::assertFileEquals(
+                    \sprintf('%s/fixtures/make-crud/expected/SweetFoodAsFormType.php', \dirname(__DIR__)),
+                    $runner->getPath('src/Entity/SweetFood.php')
+                );
+
+                // the entity class is the form type
+                $controller = file_get_contents($runner->getPath('src/Controller/SweetFoodController.php'));
+                self::assertStringContainsString('$form = $this->createForm(SweetFood::class, $sweetFood);', $controller);
+
+                // runs the generated tests too
+                self::runCrudTest($runner, 'it_generates_basic_crud.php');
+            }),
+        ];
+
+        yield 'it_does_not_declare_the_form_on_the_entity_before_symfony_8_2' => [self::buildMakerTest()
+            ->addRequiredPackageVersion('symfony/form', '<8.2')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-crud/SweetFood.php',
+                    'src/Entity/SweetFood.php'
+                );
+
+                $output = $runner->runMaker([], '--no-interaction SweetFood --as-form-type', true);
+
+                self::assertStringContainsString('The --as-form-type option requires Symfony 8.2 or higher.', $output);
+                self::assertFileDoesNotExist($runner->getPath('src/Controller/SweetFoodController.php'));
+                self::assertFileEquals(\dirname(__DIR__).'/fixtures/make-crud/SweetFood.php', $runner->getPath('src/Entity/SweetFood.php'));
+            }),
+        ];
+
         yield 'it_generates_crud_with_no_base_template' => [self::buildMakerTest()
             ->run(static function (MakerTestRunner $runner) {
                 $runner->copy(

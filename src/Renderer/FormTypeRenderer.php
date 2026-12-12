@@ -11,11 +11,23 @@
 
 namespace Symfony\Bundle\MakerBundle\Renderer;
 
+use PhpParser\ConstExprEvaluationException;
+use PhpParser\ConstExprEvaluator;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\ParserFactory;
+use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\Str;
+use Symfony\Bundle\MakerBundle\Util\ClassDetails;
 use Symfony\Bundle\MakerBundle\Util\ClassNameDetails;
+use Symfony\Bundle\MakerBundle\Util\ClassNameValue;
+use Symfony\Bundle\MakerBundle\Util\ClassSourceManipulator;
 use Symfony\Bundle\MakerBundle\Util\UseStatementGenerator;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Attribute\AsFormType;
+use Symfony\Component\Form\Attribute\FormField;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -77,5 +89,67 @@ final class FormTypeRenderer
                 'form_fields' => $fields,
             ]
         );
+    }
+
+    /**
+     * Declares the form on its data class instead of generating a form type class (Symfony 8.2+): the class
+     * gets the #[AsFormType] attribute, and each property that is a field gets the #[FormField] attribute.
+     */
+    public function renderOnDataClass(ClassNameDetails $dataClassDetails, array $formFields): void
+    {
+        $dataClass = new ClassDetails($dataClassDetails->getFullName());
+
+        if ($dataClass->hasAttribute(AsFormType::class)) {
+            throw new RuntimeCommandException(\sprintf('The "%s" class already declares a form with the #[AsFormType] attribute.', $dataClassDetails->getFullName()));
+        }
+
+        $manipulator = new ClassSourceManipulator(file_get_contents($dataClass->getPath()));
+        $manipulator->addAttributeToClass(AsFormType::class, []);
+
+        $undeclaredProperties = [];
+        foreach ($formFields as $name => $fieldTypeOptions) {
+            $attributeOptions = [];
+
+            if (null !== $type = $fieldTypeOptions['type'] ?? null) {
+                $attributeOptions['type'] = new ClassNameValue($manipulator->addUseStatementIfNecessary($type), $type);
+            }
+
+            if ($optionsCode = $fieldTypeOptions['options_code'] ?? null) {
+                $attributeOptions['options'] = self::evaluateOptionsCode($optionsCode, $manipulator);
+            }
+
+            if (!$manipulator->addAttributeToProperty($name, FormField::class, $attributeOptions)) {
+                $undeclaredProperties[] = $name;
+            }
+        }
+
+        if ($undeclaredProperties) {
+            $message = 1 === \count($undeclaredProperties)
+                ? 'The form cannot be declared on the "%s" class: the "%s" property comes from a parent class or a trait. Create a form type class instead.'
+                : 'The form cannot be declared on the "%s" class: the "%s" properties come from a parent class or a trait. Create a form type class instead.';
+
+            throw new RuntimeCommandException(\sprintf($message, $dataClassDetails->getFullName(), implode('", "', $undeclaredProperties)));
+        }
+
+        $this->generator->dumpFile($dataClass->getPath(), $manipulator->getSourceCode());
+    }
+
+    /**
+     * Turns the options of a field, written as code for the form type class, into values for the #[FormField] attribute.
+     */
+    private static function evaluateOptionsCode(string $optionsCode, ClassSourceManipulator $manipulator): array
+    {
+        $optionsExpression = (new ParserFactory())->createForHostVersion()->parse(\sprintf('<?php [%s];', $optionsCode))[0]->expr;
+
+        return (new ConstExprEvaluator(static function (Expr $expression) use ($manipulator): ClassNameValue {
+            // a class is written with its fully qualified name, like App\Entity\Category::class
+            if ($expression instanceof Expr\ClassConstFetch && $expression->class instanceof Name && $expression->name instanceof Identifier && 'class' === $expression->name->toLowerString()) {
+                $class = $expression->class->toString();
+
+                return new ClassNameValue($manipulator->addUseStatementIfNecessary($class), $class);
+            }
+
+            throw new ConstExprEvaluationException(\sprintf('The "%s" expression cannot be used in an option of the #[FormField] attribute.', $expression->getType()));
+        }))->evaluateDirectly($optionsExpression);
     }
 }
