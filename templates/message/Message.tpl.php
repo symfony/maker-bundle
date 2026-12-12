@@ -5,7 +5,7 @@ namespace <?= $namespace; ?>;
 <?= $use_statements; ?>
 
 <?php if ($transport): ?>#[AsMessage('<?= $transport ?>')]<?= "\n" ?><?php endif ?>
-final class <?= $class_name."\n" ?>
+<?= $class_data->getClassDeclaration()."\n" ?>
 {
     /*
      * Add whatever properties and methods you need

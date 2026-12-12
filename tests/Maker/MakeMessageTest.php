@@ -50,6 +50,30 @@ class MakeMessageTest extends MakerTestCase
                 ]);
 
                 self::runMessageTest($runner, 'it_generates_basic_message.php');
+
+                self::assertStringContainsString("\nfinal class SendWelcomeEmail\n", file_get_contents($runner->getPath('src/Message/SendWelcomeEmail.php')));
+                self::assertStringContainsString("\nfinal class SendWelcomeEmailHandler\n", file_get_contents($runner->getPath('src/MessageHandler/SendWelcomeEmailHandler.php')));
+            }),
+        ];
+
+        yield 'it_generates_non_final_message_classes' => [self::createMakeMessageTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->writeFile(
+                    'config/packages/dev/maker.yaml',
+                    Yaml::dump(['when@dev' => ['maker' => ['generate_final_classes' => false]]])
+                );
+
+                $runner->runMaker([], 'SendWelcomeEmail --no-interaction');
+
+                self::runMessageTest($runner, 'it_generates_basic_message.php');
+
+                $messageContents = file_get_contents($runner->getPath('src/Message/SendWelcomeEmail.php'));
+                $handlerContents = file_get_contents($runner->getPath('src/MessageHandler/SendWelcomeEmailHandler.php'));
+
+                self::assertStringContainsString("\nclass SendWelcomeEmail\n", $messageContents);
+                self::assertStringNotContainsString('final', $messageContents);
+                self::assertStringContainsString("\nclass SendWelcomeEmailHandler\n", $handlerContents);
+                self::assertStringNotContainsString('final', $handlerContents);
             }),
         ];
 
