@@ -198,6 +198,7 @@ class YamlSourceManipulator
             // walking through that data, even if it didn't change,
             // so that we can advance the current position
             if (\is_array($currentData[$key]) && \is_array($newVal)) {
+                $this->updateIndentationOfSequence();
                 $this->log('Calling updateData() on next level');
                 $this->updateData($newVal);
 
@@ -937,12 +938,33 @@ class YamlSourceManipulator
                     ++$indentation;
                 }
 
+                // the first key of a hash can be on the same line as the "- "
+                if (self::ARRAY_TYPE_HASH === ($this->arrayTypeForDepths[$this->depth] ?? null)) {
+                    $indentation += strspn($this->contents, '- ', $newPosition - \strlen($lastLine) + $indentation);
+                }
+
                 $newIndentation = $indentation;
             }
         }
 
         $this->log(\sprintf('Calculating new indentation: changing from %d to %d', $this->indentationForDepths[$this->depth], $newIndentation), true);
         $this->indentationForDepths[$this->depth] = $newIndentation;
+    }
+
+    /**
+     * An item of a sequence that is an array is processed on the next level,
+     * including the line break in front of it. So the indentation of the
+     * sequence itself must be updated before that.
+     */
+    private function updateIndentationOfSequence(): void
+    {
+        if (
+            $this->isCurrentArrayMultiline()
+            && $this->isCurrentArraySequence()
+            && preg_match('/\G(?:^|.*\R)(?: *(?:#.*)?\R)*( *)-/m', $this->contents, $matches, 0, $this->currentPosition)
+        ) {
+            $this->indentationForDepths[$this->depth] = \strlen($matches[1]);
+        }
     }
 
     private function decrementDepth(): void
