@@ -1,0 +1,15 @@
+monolog:
+    prefix: ''
+    title: 'It''s a log'
+    channels: ['it''s', "a\tb", app]
+    host: "^api\\.example\\.com$"
+===
+$data['monolog']['prefix'] = 'app_';
+$data['monolog']['title'] = 'A log';
+$data['monolog']['host'] = 'localhost';
+===
+monolog:
+    prefix: app_
+    title: 'A log'
+    channels: ['it''s', "a\tb", app]
+    host: localhost
