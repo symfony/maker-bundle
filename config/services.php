@@ -98,7 +98,7 @@ return static function (ContainerConfigurator $container) {
     $services->set('maker.security_config_updater', SecurityConfigUpdater::class);
 
     $services->set('maker.renderer.form_type_renderer', FormTypeRenderer::class)
-        ->args([service('maker.generator')]);
+        ->args([service('maker.generator'), service('maker.file_manager')]);
 
     $services->set('maker.security_controller_builder', SecurityControllerBuilder::class);
 

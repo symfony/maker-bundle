@@ -23,7 +23,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Bundle\MakerBundle\ConsoleStyle;
 use Symfony\Bundle\MakerBundle\DependencyBuilder;
 use Symfony\Bundle\MakerBundle\Doctrine\DoctrineHelper;
-use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\InputConfiguration;
 use Symfony\Bundle\MakerBundle\Maker\Common\CanGenerateTestsTrait;
@@ -79,9 +78,13 @@ final class MakeCrud extends AbstractMaker
         $command
             ->addArgument('entity-class', InputArgument::OPTIONAL, \sprintf('The class name of the entity to create CRUD (e.g. <fg=yellow>%s</>)', Str::asClassName(Str::getRandomTerm())))
             ->addOption('controller-class', null, InputOption::VALUE_REQUIRED, 'The class name of the controller to create (e.g. <fg=yellow>SweetFoodAdminController</>), defaults to the entity name plus "Controller"')
-            ->addOption('as-form-type', null, InputOption::VALUE_NONE, 'Declare the form on the entity with the #[AsFormType] attribute (Symfony 8.2+) instead of generating a form type class')
             ->setHelp($this->getHelpFileContents('MakeCrud.txt'))
         ;
+
+        // the #[AsFormType] attribute exists since Symfony 8.2
+        if (class_exists(AsFormType::class)) {
+            $command->addOption('as-form-type', null, InputOption::VALUE_NONE, 'Declare the form on the entity with the #[AsFormType] attribute instead of generating a form type class');
+        }
 
         $inputConfig->setArgumentAsNonInteractive('entity-class');
         $this->configureCommandWithTestsOption($command);
@@ -115,11 +118,7 @@ final class MakeCrud extends AbstractMaker
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
-        $asFormType = $input->getOption('as-form-type');
-
-        if ($asFormType && !class_exists(AsFormType::class)) {
-            throw new RuntimeCommandException('The --as-form-type option requires Symfony 8.2 or higher.');
-        }
+        $asFormType = $input->hasOption('as-form-type') && $input->getOption('as-form-type');
 
         $entityClassDetails = $generator->createClassNameDetails(
             Validator::entityExists($input->getArgument('entity-class'), $this->doctrineHelper->getEntitiesForAutocomplete()),

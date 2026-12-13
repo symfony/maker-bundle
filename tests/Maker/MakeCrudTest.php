@@ -450,9 +450,10 @@ class MakeCrudTest extends MakerTestCase
                     'src/Entity/SweetFood.php'
                 );
 
-                $output = $runner->runMaker([], '--no-interaction SweetFood --as-form-type', true);
+                $runner->runMaker([], '--no-interaction SweetFood --as-form-type', true);
 
-                self::assertStringContainsString('The --as-form-type option requires Symfony 8.2 or higher.', $output);
+                // the option is only declared since Symfony 8.2
+                self::assertStringContainsString('The "--as-form-type" option does not exist.', $runner->getExecutedMakerProcess()->getErrorOutput());
                 self::assertFileDoesNotExist($runner->getPath('src/Controller/SweetFoodController.php'));
                 self::assertFileEquals(\dirname(__DIR__).'/fixtures/make-crud/SweetFood.php', $runner->getPath('src/Entity/SweetFood.php'));
             }),

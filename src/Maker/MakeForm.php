@@ -57,9 +57,13 @@ final class MakeForm extends AbstractMaker
         $command
             ->addArgument('name', InputArgument::OPTIONAL, \sprintf('The name of the form class (e.g. <fg=yellow>%sType</>)', Str::asClassName(Str::getRandomTerm())))
             ->addArgument('bound-class', InputArgument::OPTIONAL, 'The name of Entity or fully qualified model class name that the new form will be bound to (empty for none)')
-            ->addOption('as-form-type', null, InputOption::VALUE_NONE, 'Declare the form on the class given as name with the #[AsFormType] attribute (Symfony 8.2+) instead of generating a form type class')
             ->setHelp($this->getHelpFileContents('MakeForm.txt'))
         ;
+
+        // the #[AsFormType] attribute exists since Symfony 8.2
+        if (class_exists(AsFormType::class)) {
+            $command->addOption('as-form-type', null, InputOption::VALUE_NONE, 'Declare the form on the class given as name with the #[AsFormType] attribute instead of generating a form type class');
+        }
 
         // with --as-form-type, the name is the class to declare the form on: the question is not the same
         $inputConfig->setArgumentAsNonInteractive('name');
@@ -70,7 +74,7 @@ final class MakeForm extends AbstractMaker
     {
         $entities = $this->entityHelper->getEntitiesForAutocomplete();
 
-        if ($input->getOption('as-form-type')) {
+        if (self::isAsFormType($input)) {
             if (!$input->getArgument('name')) {
                 $question = new Question('The name of Entity or fully qualified model class name to declare the form on');
                 $question->setValidator(static fn ($answer) => Validator::existsOrNull(Validator::notBlank($answer), $entities));
@@ -101,7 +105,7 @@ final class MakeForm extends AbstractMaker
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
-        if ($input->getOption('as-form-type')) {
+        if (self::isAsFormType($input)) {
             $this->declareFormOnDataClass($input, $io, $generator);
 
             return;
@@ -148,10 +152,6 @@ final class MakeForm extends AbstractMaker
      */
     private function declareFormOnDataClass(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
-        if (!class_exists(AsFormType::class)) {
-            throw new RuntimeCommandException('The --as-form-type option requires Symfony 8.2 or higher.');
-        }
-
         if (!$name = $input->getArgument('name')) {
             throw new RuntimeCommandException('Pass the class to declare the form on as name, e.g. "make:form SweetFood --as-form-type".');
         }
@@ -174,6 +174,14 @@ final class MakeForm extends AbstractMaker
             \sprintf('Next: Create the form with <fg=yellow>$this->createForm(%s::class)</> and add #[FormField] to the other properties it needs.', $dataClassDetails->getShortName()),
             'Find the documentation at <fg=yellow>https://symfony.com/doc/current/forms.html</>',
         ]);
+    }
+
+    /**
+     * The --as-form-type option is only declared when the #[AsFormType] attribute exists (Symfony 8.2+).
+     */
+    private static function isAsFormType(InputInterface $input): bool
+    {
+        return $input->hasOption('as-form-type') && $input->getOption('as-form-type');
     }
 
     /**

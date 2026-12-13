@@ -18,6 +18,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\ParserFactory;
 use Symfony\Bundle\MakerBundle\Exception\RuntimeCommandException;
+use Symfony\Bundle\MakerBundle\FileManager;
 use Symfony\Bundle\MakerBundle\Generator;
 use Symfony\Bundle\MakerBundle\Str;
 use Symfony\Bundle\MakerBundle\Util\ClassDetails;
@@ -38,6 +39,7 @@ final class FormTypeRenderer
 {
     public function __construct(
         private Generator $generator,
+        private FileManager $fileManager,
     ) {
     }
 
@@ -99,6 +101,10 @@ final class FormTypeRenderer
     {
         $dataClass = new ClassDetails($dataClassDetails->getFullName());
 
+        if ($this->fileManager->isPathInVendor($dataClass->getPath())) {
+            throw new RuntimeCommandException(\sprintf('The form cannot be declared on the "%s" class, which lives in vendor/. Create a form type class instead.', $dataClassDetails->getFullName()));
+        }
+
         if ($dataClass->hasAttribute(AsFormType::class)) {
             throw new RuntimeCommandException(\sprintf('The "%s" class already declares a form with the #[AsFormType] attribute.', $dataClassDetails->getFullName()));
         }
@@ -115,7 +121,11 @@ final class FormTypeRenderer
             }
 
             if ($optionsCode = $fieldTypeOptions['options_code'] ?? null) {
-                $attributeOptions['options'] = self::evaluateOptionsCode($optionsCode, $manipulator);
+                try {
+                    $attributeOptions['options'] = self::evaluateOptionsCode($optionsCode, $manipulator);
+                } catch (ConstExprEvaluationException $e) {
+                    throw new RuntimeCommandException(\sprintf('The form cannot be declared on the "%s" class: the options of the "%s" field cannot be written in the #[FormField] attribute. Create a form type class instead.', $dataClassDetails->getFullName(), $name), 0, $e);
+                }
             }
 
             if (!$manipulator->addAttributeToProperty($name, FormField::class, $attributeOptions)) {

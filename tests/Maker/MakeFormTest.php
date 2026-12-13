@@ -282,6 +282,19 @@ class MakeFormTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_does_not_declare_the_form_on_a_class_in_vendor' => [self::buildMakerTest()
+            ->addRequiredPackageVersion('symfony/form', '>=8.2')
+            ->run(static function (MakerTestRunner $runner) {
+                $vendorFile = $runner->getPath('vendor/symfony/form/FormError.php');
+                $vendorSource = file_get_contents($vendorFile);
+
+                $output = $runner->runMaker([], '--no-interaction --as-form-type \\\\Symfony\\\\Component\\\\Form\\\\FormError', true);
+
+                self::assertStringContainsString('The form cannot be declared on the "Symfony\Component\Form\FormError" class, which lives in vendor/.', preg_replace('/\s+/', ' ', $output));
+                self::assertSame($vendorSource, file_get_contents($vendorFile));
+            }),
+        ];
+
         yield 'it_does_not_declare_the_form_on_the_data_class_before_symfony_8_2' => [self::buildMakerTest()
             ->addRequiredPackageVersion('symfony/form', '<8.2')
             ->run(static function (MakerTestRunner $runner) {
@@ -290,9 +303,10 @@ class MakeFormTest extends MakerTestCase
                     'src/Form/Data/TaskData.php'
                 );
 
-                $output = $runner->runMaker([], '--no-interaction --as-form-type \\\\App\\\\Form\\\\Data\\\\TaskData', true);
+                $runner->runMaker([], '--no-interaction --as-form-type \\\\App\\\\Form\\\\Data\\\\TaskData', true);
 
-                self::assertStringContainsString('The --as-form-type option requires Symfony 8.2 or higher.', $output);
+                // the option is only declared since Symfony 8.2
+                self::assertStringContainsString('The "--as-form-type" option does not exist.', $runner->getExecutedMakerProcess()->getErrorOutput());
                 self::assertFileEquals(\dirname(__DIR__).'/fixtures/make-form/TaskData.php', $runner->getPath('src/Form/Data/TaskData.php'));
             }),
         ];
