@@ -326,10 +326,11 @@ class YamlSourceManipulator
                     );
                 }
             } else {
-                $newYamlValue = $this->convertToYaml($value);
+                $newYamlValue = Yaml::dump($value, 0);
             }
         } else {
-            $newYamlValue = $this->convertToYaml([$key => $value]);
+            // the value of a key in an inline array must be inline too
+            $newYamlValue = $this->isCurrentArrayMultiline() ? $this->convertToYaml([$key => $value]) : rtrim(Yaml::dump([$key => $value], 1), "\n");
         }
 
         if (0 === $this->currentPosition) {
@@ -463,8 +464,16 @@ class YamlSourceManipulator
 
         // In case of multiline, $value is converted as plain string like "Foo\nBar"
         // We need to keep it "as is"
-        $newYamlValue = $isMultilineValue ? rtrim($value, "\n") : $this->convertToYaml($value);
-        if ((!\is_array($originalVal) && \is_array($value))
+        // The items of an inline array must be inline too
+        $newYamlValue = match (true) {
+            $isMultilineValue => rtrim($value, "\n"),
+            !$this->isCurrentArrayMultiline() => Yaml::dump($value, 0),
+            default => $this->convertToYaml($value),
+        };
+        if (!$isMultilineValue && !$this->isCurrentArrayMultiline()) {
+            $isNextItem = $this->isCurrentArraySequence() && !$this->isPositionAtBeginningOfArray();
+            $newYamlValue = ($isNextItem ? ', ' : ' ').$newYamlValue;
+        } elseif ((!\is_array($originalVal) && \is_array($value))
             || ($this->isMultilineString($originalVal) && $this->isMultilineString($value))
         ) {
             // we're converting from a scalar to a (multiline) array
@@ -820,6 +829,10 @@ class YamlSourceManipulator
     private function findEndPositionOfValue($value, $offset = null)
     {
         if (\is_array($value)) {
+            if (null !== $endPosition = $this->findEndPositionOfInlineArray()) {
+                return $endPosition;
+            }
+
             $currentPosition = $this->currentPosition;
             $this->log('Walking across array to find end position of array');
             $this->updateData($value);
@@ -890,6 +903,22 @@ class YamlSourceManipulator
 
         // there are other possible values, but we don't support them
         throw new YamlManipulationFailedException(\sprintf('Unsupported Yaml value of type "%s"', \gettype($value)));
+    }
+
+    /**
+     * If the value at the current position is an array like [a, b] or { a: b },
+     * this returns the position after its closing bracket.
+     */
+    private function findEndPositionOfInlineArray(): ?int
+    {
+        $item = '[^\[\]{}"\']++|"(?:[^"\\\\]|\\\\.)*+"|\'(?:[^\']|\'\')*+\'|(?&array)';
+        $pattern = \sprintf('/\G[ \t]*+(?<array>\[(?:%1$s)*+\]|\{(?:%1$s)*+\})/s', $item);
+
+        if (!preg_match($pattern, $this->contents, $matches, 0, $this->currentPosition)) {
+            return null;
+        }
+
+        return $this->currentPosition + \strlen($matches[0]);
     }
 
     private function advanceCurrentPosition(int $newPosition): void

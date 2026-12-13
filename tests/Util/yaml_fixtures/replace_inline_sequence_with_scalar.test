@@ -1,0 +1,16 @@
+framework:
+    messenger:
+        routing:
+            App\Message\First: [async, failed]
+            App\Message\Second: []
+            App\Message\Third: sync
+===
+$data['framework']['messenger']['routing']['App\Message\First'] = 'async';
+$data['framework']['messenger']['routing']['App\Message\Second'] = 'sync';
+===
+framework:
+    messenger:
+        routing:
+            App\Message\First: async
+            App\Message\Second: sync
+            App\Message\Third: sync
