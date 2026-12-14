@@ -39,6 +39,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Attribute\AsFormType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\RecoverableAttribute;
@@ -80,6 +81,11 @@ final class MakeCrud extends AbstractMaker
             ->setHelp($this->getHelpFileContents('MakeCrud.txt'))
         ;
 
+        // the #[AsFormType] attribute exists since Symfony 8.2
+        if (class_exists(AsFormType::class)) {
+            $command->addOption('as-form-type', null, InputOption::VALUE_NONE, 'Declare the form on the entity with the #[AsFormType] attribute instead of generating a form type class');
+        }
+
         $inputConfig->setArgumentAsNonInteractive('entity-class');
         $this->configureCommandWithTestsOption($command);
     }
@@ -112,6 +118,8 @@ final class MakeCrud extends AbstractMaker
 
     public function generate(InputInterface $input, ConsoleStyle $io, Generator $generator): void
     {
+        $asFormType = $input->hasOption('as-form-type') && $input->getOption('as-form-type');
+
         $entityClassDetails = $generator->createClassNameDetails(
             Validator::entityExists($input->getArgument('entity-class'), $this->doctrineHelper->getEntitiesForAutocomplete()),
             'Entity\\'
@@ -146,23 +154,12 @@ final class MakeCrud extends AbstractMaker
             'Controller'
         );
 
-        $iter = 0;
-        do {
-            $formClassDetails = $generator->createClassNameDetails(
-                $entityClassDetails->getRelativeNameWithoutSuffix().($iter ?: '').'Type',
-                'Form\\',
-                'Type'
-            );
-            ++$iter;
-        } while (class_exists($formClassDetails->getFullName()));
-
         $controllerClassData = ClassData::create(
             class: \sprintf('Controller\%s', $controllerClassName),
             suffix: 'Controller',
             extendsClass: AbstractController::class,
             useStatements: [
                 $entityClassDetails->getFullName(),
-                $formClassDetails->getFullName(),
                 $repositoryClassName,
                 AbstractController::class,
                 Request::class,
@@ -170,6 +167,25 @@ final class MakeCrud extends AbstractMaker
                 Route::class,
             ],
         );
+
+        // with #[AsFormType], the entity class is the form type
+        $formClassDetails = null;
+        $formClassName = $entityClassDetails->getShortName();
+
+        if (!$asFormType) {
+            $iter = 0;
+            do {
+                $formClassDetails = $generator->createClassNameDetails(
+                    $entityClassDetails->getRelativeNameWithoutSuffix().($iter ?: '').'Type',
+                    'Form\\',
+                    'Type'
+                );
+                ++$iter;
+            } while (class_exists($formClassDetails->getFullName()));
+
+            $controllerClassData->addUseStatement($formClassDetails->getFullName());
+            $formClassName = $formClassDetails->getShortName();
+        }
 
         $entityVarPlural = lcfirst($this->inflector->pluralize($entityClassDetails->getShortName()));
         $entityVarSingular = lcfirst($this->inflector->singularize($entityClassDetails->getShortName()));
@@ -195,7 +211,7 @@ final class MakeCrud extends AbstractMaker
             array_merge([
                 'class_data' => $controllerClassData,
                 'entity_class_name' => $entityClassDetails->getShortName(),
-                'form_class_name' => $formClassDetails->getShortName(),
+                'form_class_name' => $formClassName,
                 'route_path' => Str::asRoutePath($controllerClassDetails->getRelativeNameWithoutSuffix()),
                 'route_name' => $routeName,
                 'templates_path' => $templatesPath,
@@ -211,11 +227,15 @@ final class MakeCrud extends AbstractMaker
             )
         );
 
-        $this->formTypeRenderer->render(
-            $formClassDetails,
-            $entityDoctrineDetails->getFormFields(),
-            $entityClassDetails
-        );
+        if (null === $formClassDetails) {
+            $this->formTypeRenderer->renderOnDataClass($entityClassDetails, $entityDoctrineDetails->getFormFields());
+        } else {
+            $this->formTypeRenderer->render(
+                $formClassDetails,
+                $entityDoctrineDetails->getFormFields(),
+                $entityClassDetails
+            );
+        }
 
         $templates = [
             '_delete_form' => [
