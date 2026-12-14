@@ -49,7 +49,17 @@ class LoginTest extends WebTestCase
 
         self::assertInstanceOf(User::class, $this->getToken()->getUser());
 
+{% if logout_with_button %}
+        // the logout is triggered by a form: a link, which is a GET request, is refused
         $client->request('GET', '/logout');
+        self::assertResponseStatusCodeSame(405);
+
+        $client->request('GET', '/login');
+        self::assertSelectorTextContains('body', 'You are logged in as jr@rushlow.dev.');
+        $client->submitForm('Logout');
+{% else %}
+        $client->request('GET', '/logout');
+{% endif %}
         self::assertNull($this->getToken());
     }
 

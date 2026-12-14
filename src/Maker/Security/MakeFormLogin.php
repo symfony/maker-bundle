@@ -14,6 +14,7 @@ namespace Symfony\Bundle\MakerBundle\Maker\Security;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bridge\Twig\Extension\LogoutUrlExtension;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -153,6 +154,7 @@ final class MakeFormLogin extends AbstractMaker
         $firewallToUpdate = $input->getOption('firewall-name') ?: $securityHelper->findFirewallName($securityData);
         $userClass = $input->getOption('user-class') ?: $securityHelper->findUserClass($providers);
         $willLogout = $input->getOption('logout');
+        $logoutWithButton = $willLogout && self::isLogoutButtonSupported();
 
         if (!$userClass) {
             throw new RuntimeCommandException('The user class cannot be guessed from "security.yaml", pass it with "--user-class".');
@@ -187,7 +189,7 @@ final class MakeFormLogin extends AbstractMaker
         if ($willLogout) {
             $manipulator = new ClassSourceManipulator($generator->getFileContentsForPendingOperation($controllerPath));
 
-            $this->securityControllerBuilder->addLogoutMethod($manipulator);
+            $this->securityControllerBuilder->addLogoutMethod($manipulator, $logoutWithButton);
 
             $generator->dumpFile($controllerPath, $manipulator->getSourceCode());
         }
@@ -199,6 +201,7 @@ final class MakeFormLogin extends AbstractMaker
             'security/formLogin/login_form.tpl.php',
             [
                 'logout_setup' => $willLogout,
+                'logout_with_button' => $logoutWithButton,
                 'username_label' => Str::asHumanWords($userNameField),
                 'username_is_email' => $userNameIsEmail,
             ]
@@ -257,6 +260,15 @@ final class MakeFormLogin extends AbstractMaker
         $io->text([
             \sprintf('Next: Review and adapt the login template: <info>%s/login.html.twig</info> to suit your needs.', $templatePath),
         ]);
+    }
+
+    /**
+     * Since Symfony 8.2, the logout_button() Twig function renders a form that logs out with a POST request.
+     * A link is a GET request, which browsers, crawlers and link previews can follow on their own.
+     */
+    private static function isLogoutButtonSupported(): bool
+    {
+        return (new \ReflectionClass(LogoutUrlExtension::class))->hasMethod('renderLogoutButton');
     }
 
     /**
