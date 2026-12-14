@@ -113,6 +113,13 @@ class GeneratorTwigHelperTest extends TestCase
             'entity.normal ? entity.normal|date(\'H:i:s\') : \'\'',
         ];
 
+        yield 'normal_jsonb' => [
+            'entity',
+            'normal',
+            'jsonb',
+            'entity.normal ? entity.normal|json_encode : \'\'',
+        ];
+
         yield 'normal_array' => [
             'entity',
             'normal',

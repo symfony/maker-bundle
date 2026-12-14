@@ -32,7 +32,7 @@ final class GeneratorTwigHelper
             'dateinterval' => $printCode .= ' ? '.$printCode.'.format(\'%y year(s), %m month(s), %d day(s)\') : \'\'',
             'date_immutable', 'date', 'day_point' => $printCode .= ' ? '.$printCode.'|date(\'Y-m-d\') : \'\'',
             'time_immutable', 'time', 'time_point' => $printCode .= ' ? '.$printCode.'|date(\'H:i:s\') : \'\'',
-            'json' => $printCode .= ' ? '.$printCode.'|json_encode : \'\'',
+            'json', 'jsonb' => $printCode .= ' ? '.$printCode.'|json_encode : \'\'',
             'array' => $printCode .= ' ? '.$printCode.'|join(\', \') : \'\'',
             'boolean' => $printCode .= ' ? \'Yes\' : \'No\'',
             default => $printCode,
