@@ -139,6 +139,7 @@ class DoctrineHelperTest extends TestCase
     {
         yield 'unknown_type' => ['foo', null];
         yield 'string' => [Types::STRING, 'string'];
+        yield 'ascii_string' => [Types::ASCII_STRING, 'string'];
         yield 'json' => [Types::JSON, 'array'];
         yield 'jsonb' => ['jsonb', 'array'];
         yield 'simple_array' => ['simple_array', 'array'];

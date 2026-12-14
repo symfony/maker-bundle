@@ -629,7 +629,7 @@ final class MakeEntity extends AbstractMaker implements InputAwareMakerInterface
         } else {
             $classProperty = new ClassProperty(propertyName: $fieldName, type: $type);
 
-            if ('string' === $type) {
+            if (\in_array($type, ['string', 'ascii_string'], true)) {
                 $classProperty->length = Validator::validateLength(array_shift($parts) ?: '255');
             } elseif ('decimal' === $type) {
                 $classProperty->precision = Validator::validatePrecision(array_shift($parts) ?: '10');
@@ -834,7 +834,7 @@ final class MakeEntity extends AbstractMaker implements InputAwareMakerInterface
         // this is a normal field
         $classProperty = new ClassProperty(propertyName: $fieldName, type: $type);
 
-        if ('string' === $type) {
+        if (\in_array($type, ['string', 'ascii_string'], true)) {
             // default to 255, avoid the question
             $classProperty->length = $io->ask('Field length', '255', Validator::validateLength(...));
         } elseif ('decimal' === $type) {

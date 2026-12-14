@@ -259,6 +259,28 @@ class MakeEntityTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_asks_the_length_of_an_ascii_string_field' => [self::createMakeEntityTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker([
+                    // entity class name
+                    'User',
+                    'code',
+                    'ascii_string',
+                    '20', // length
+                    // nullable
+                    'y',
+                    // finish adding fields
+                    '',
+                ]);
+
+                $entity = file_get_contents($runner->getPath('src/Entity/User.php'));
+
+                self::assertStringContainsString("#[ORM\\Column(type: Types::ASCII_STRING, length: 20, nullable: true)]\n    private ?string \$code = null;", $entity);
+
+                self::runEntityTest($runner);
+            }),
+        ];
+
         yield 'it_updates_existing_entity' => [self::createMakeEntityTest()
             ->run(static function (MakerTestRunner $runner) {
                 self::copyEntity($runner, 'User-basic.php');
@@ -866,13 +888,14 @@ class MakeEntityTest extends MakerTestCase
             ->run(static function (MakerTestRunner $runner) {
                 $runner->runMaker(
                     [],
-                    '--no-interaction User --field=name:string:100 --field=biography:text? --field=balance:decimal:10:2 --field=createdAt?'
+                    '--no-interaction User --field=name:string:100 --field=code:ascii_string:20 --field=biography:text? --field=balance:decimal:10:2 --field=createdAt?'
                 );
 
                 $entity = file_get_contents($runner->getPath('src/Entity/User.php'));
 
                 self::assertStringContainsString('#[ORM\Column(length: 100)]', $entity);
                 self::assertStringContainsString('private ?string $name = null;', $entity);
+                self::assertStringContainsString("#[ORM\\Column(type: Types::ASCII_STRING, length: 20)]\n    private ?string \$code = null;", $entity);
                 self::assertStringContainsString('#[ORM\\Column(type: Types::TEXT, nullable: true)]', $entity);
                 self::assertStringContainsString('#[ORM\\Column(type: Types::DECIMAL, precision: 10, scale: 2)]', $entity);
                 // the type of "createdAt" is guessed from its name, exactly as in interactive mode
@@ -880,7 +903,7 @@ class MakeEntityTest extends MakerTestCase
                 // a field that is not marked nullable leaves the attribute alone
                 self::assertStringNotContainsString('nullable: false', $entity);
 
-                self::runEntityTest($runner, ['name' => 'John', 'balance' => '10.50']);
+                self::runEntityTest($runner, ['name' => 'John', 'code' => 'FR', 'balance' => '10.50']);
             }),
         ];
 

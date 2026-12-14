@@ -303,7 +303,7 @@ final class DoctrineHelper
     public static function getPropertyTypeForColumn(string $columnType): ?string
     {
         $propertyType = match ($columnType) {
-            Types::STRING, Types::TEXT, Types::GUID, Types::BIGINT, Types::DECIMAL => 'string',
+            Types::STRING, Types::ASCII_STRING, Types::TEXT, Types::GUID, Types::BIGINT, Types::DECIMAL => 'string',
             'array', 'simple_array', Types::JSON, 'jsonb' => 'array',
             Types::BOOLEAN => 'bool',
             Types::INTEGER, Types::SMALLINT => 'int',
