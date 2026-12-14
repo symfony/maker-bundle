@@ -1,0 +1,30 @@
+security:
+    access_control:
+        # the first rule that matches is used
+        - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+services:
+    App\EventListener\ExceptionListener:
+        tags:
+            - name: kernel.event_listener
+              event: kernel.exception
+    App\EventListener\RequestListener: ~
+===
+$data['security']['access_control'][] = ['path' => '^/profile', 'roles' => 'ROLE_USER'];
+$data['services']['App\EventListener\ExceptionListener']['tags'][] = ['name' => 'monolog.logger', 'channel' => 'app'];
+===
+security:
+    access_control:
+        # the first rule that matches is used
+        - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        - path: ^/profile
+          roles: ROLE_USER
+services:
+    App\EventListener\ExceptionListener:
+        tags:
+            - name: kernel.event_listener
+              event: kernel.exception
+            - name: monolog.logger
+              channel: app
+    App\EventListener\RequestListener: ~

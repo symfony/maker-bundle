@@ -198,6 +198,7 @@ class YamlSourceManipulator
             // walking through that data, even if it didn't change,
             // so that we can advance the current position
             if (\is_array($currentData[$key]) && \is_array($newVal)) {
+                $this->updateIndentationOfSequence();
                 $this->log('Calling updateData() on next level');
                 $this->updateData($newVal);
 
@@ -315,7 +316,7 @@ class YamlSourceManipulator
         if (\is_int($key)) {
             if ($this->isCurrentArrayMultiline()) {
                 if ($this->isCurrentArraySequence()) {
-                    $newYamlValue = '- '.$this->convertToYaml($value);
+                    $newYamlValue = $this->convertToYamlSequenceItem($this->convertToYaml($value));
                 } else {
                     // this is an associative array, but an indexed key
                     // is being added. We can't use the "- " format
@@ -474,7 +475,7 @@ class YamlSourceManipulator
             $newYamlValue = "\n".$this->indentMultilineYamlArray($newYamlValue, $this->indentationForDepths[$this->depth] + $this->getPreferredIndentationSize());
         } elseif ($this->isCurrentArrayMultiline() && $this->isCurrentArraySequence()) {
             // we are a multi-line sequence, so drop to next line, indent and add "- " in front
-            $newYamlValue = "\n".$this->indentMultilineYamlArray('- '.$newYamlValue);
+            $newYamlValue = "\n".$this->indentMultilineYamlArray($this->convertToYamlSequenceItem($newYamlValue));
         } else {
             // empty space between key & value
             $newYamlValue = ' '.$newYamlValue;
@@ -705,19 +706,21 @@ class YamlSourceManipulator
 
     private function convertToYaml($data): string
     {
-        $indent = $this->depth > 0 && isset($this->indentationForDepths[$this->depth])
-            ? intdiv($this->indentationForDepths[$this->depth], $this->depth)
-            : 4;
-
         // DUMP_COMPACT_NESTED_MAPPING keeps sequences of mappings in the compact
         // "- key: value" style on every supported symfony/yaml version: it was
         // the default for a while (symfony/symfony#62967) before being reverted
         // (symfony/symfony#65365), and the fixtures rely on it
-        $newDataString = Yaml::dump($data, 4, $indent, Yaml::DUMP_COMPACT_NESTED_MAPPING);
+        $newDataString = Yaml::dump($data, 4, $this->getPreferredIndentationSize(), Yaml::DUMP_COMPACT_NESTED_MAPPING);
         // new line is appended: remove it
         $newDataString = rtrim($newDataString, "\n");
 
         return $newDataString;
+    }
+
+    private function convertToYamlSequenceItem(string $yaml): string
+    {
+        // the other lines must be aligned with the first one, which is after the "- "
+        return '- '.str_replace("\n", "\n  ", $yaml);
     }
 
     /**
@@ -935,12 +938,33 @@ class YamlSourceManipulator
                     ++$indentation;
                 }
 
+                // the first key of a hash can be on the same line as the "- "
+                if (self::ARRAY_TYPE_HASH === ($this->arrayTypeForDepths[$this->depth] ?? null)) {
+                    $indentation += strspn($this->contents, '- ', $newPosition - \strlen($lastLine) + $indentation);
+                }
+
                 $newIndentation = $indentation;
             }
         }
 
         $this->log(\sprintf('Calculating new indentation: changing from %d to %d', $this->indentationForDepths[$this->depth], $newIndentation), true);
         $this->indentationForDepths[$this->depth] = $newIndentation;
+    }
+
+    /**
+     * An item of a sequence that is an array is processed on the next level,
+     * including the line break in front of it. So the indentation of the
+     * sequence itself must be updated before that.
+     */
+    private function updateIndentationOfSequence(): void
+    {
+        if (
+            $this->isCurrentArrayMultiline()
+            && $this->isCurrentArraySequence()
+            && preg_match('/\G(?:^|.*\R)(?: *(?:#.*)?\R)*( *)-/m', $this->contents, $matches, 0, $this->currentPosition)
+        ) {
+            $this->indentationForDepths[$this->depth] = \strlen($matches[1]);
+        }
     }
 
     private function decrementDepth(): void
@@ -1178,7 +1202,12 @@ class YamlSourceManipulator
      */
     private function getPreferredIndentationSize(): int
     {
-        return isset($this->indentationForDepths[1]) && $this->indentationForDepths[1] > 0 ? $this->indentationForDepths[1] : 4;
+        if (($this->indentationForDepths[1] ?? 0) > 0) {
+            return $this->indentationForDepths[1];
+        }
+
+        // no nested array was visited yet: use the indentation of the first nested key
+        return preg_match('/^[^\s#].*:[ \t]*(?:#.*)?(?:\R[ \t]*(?:#.*)?)*\R( +)[^\s#-]/m', $this->contents, $matches) ? \strlen($matches[1]) : 4;
     }
 
     /**
