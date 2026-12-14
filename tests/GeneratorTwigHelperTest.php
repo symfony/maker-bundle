@@ -22,12 +22,13 @@ class GeneratorTwigHelperTest extends TestCase
      * @dataProvider getEntityFieldPrintCodeTests
      */
     #[DataProvider('getEntityFieldPrintCodeTests')]
-    public function testGetEntityFieldPrintCode(string $entity, string $fieldName, string $fieldType, string $expect)
+    public function testGetEntityFieldPrintCode(string $entity, string $fieldName, string $fieldType, string $expect, ?string $enumType = null)
     {
         $generator = new GeneratorTwigHelper($this->createMock(FileManager::class));
         $field = [];
         $field['fieldName'] = $fieldName;
         $field['type'] = $fieldType;
+        $field['enumType'] = $enumType;
 
         $result = $generator->getEntityFieldPrintCode($entity, $field);
 
@@ -125,6 +126,22 @@ class GeneratorTwigHelperTest extends TestCase
             'normal',
             'boolean',
             'entity.normal ? \'Yes\' : \'No\'',
+        ];
+
+        yield 'enum' => [
+            'entity',
+            'status',
+            'string',
+            'entity.status ? entity.status.name : \'\'',
+            'App\\Enum\\Status',
+        ];
+
+        yield 'enum_multiple' => [
+            'entity',
+            'statuses',
+            'json',
+            'entity.statuses ? entity.statuses|json_encode : \'\'',
+            'App\\Enum\\Status',
         ];
     }
 }
