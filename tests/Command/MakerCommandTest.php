@@ -22,7 +22,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class MakerCommandTest extends TestCase
 {
-    public function testExceptionOnMissingDependencies(): void
+    public function testExceptionOnMissingDependencies()
     {
         $this->expectException(RuntimeCommandException::class);
         // @phpstan-ignore function.alreadyNarrowedType
@@ -47,7 +47,7 @@ class MakerCommandTest extends TestCase
         $tester->execute([], ['interactive' => false]);
     }
 
-    public function testExceptionWhenTheInstallationOfMissingDependenciesIsDeclined(): void
+    public function testExceptionWhenTheInstallationOfMissingDependenciesIsDeclined()
     {
         $maker = $this->createMock(MakerInterface::class);
         $maker
@@ -83,7 +83,26 @@ class MakerCommandTest extends TestCase
         self::assertStringContainsString('Do you want to install these packages with Composer?', $display);
     }
 
-    public function testExceptionOnUnknownRootNamespace(): void
+    public function testNoWarningUnderNoInteraction()
+    {
+        $maker = $this->createMock(MakerInterface::class);
+        $maker
+            ->expects(self::once())
+            ->method('generate');
+
+        $fileManager = $this->createMock(FileManager::class);
+
+        $command = new MakerCommand($maker, $fileManager, new Generator($fileManager, 'App'));
+        // needed because it's normally set by the Application
+        $command->setName('make:foo');
+        $tester = new CommandTester($command);
+        $tester->execute([], ['interactive' => false]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertStringNotContainsString('WARNING', $tester->getDisplay());
+    }
+
+    public function testExceptionOnUnknownRootNamespace()
     {
         $maker = $this->createMock(MakerInterface::class);
 
