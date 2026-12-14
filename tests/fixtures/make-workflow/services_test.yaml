@@ -1,0 +1,12 @@
+# the tests get the workflow and its registry, which no service of the application uses yet
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: true
+
+    App\Workflow\BlogPublishingWorkflow: ~
+
+    Symfony\Component\Workflow\Registry:
+        alias: workflow.registry
+        public: true
