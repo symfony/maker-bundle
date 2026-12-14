@@ -374,7 +374,8 @@ class MakeCrudTest extends MakerTestCase
             // the "date_point", "day_point" and "time_point" types are registered when the Clock component is installed
             ->addExtraDependencies('symfony/clock')
             ->run(static function (MakerTestRunner $runner) {
-                $runner->runConsole('make:entity', [], '--no-interaction SweetFood --field=title:string --field=bakedAt:date_point --field=bestBefore:day_point --field=servedAt:time_point');
+                // nullable fields, because the controller creates the entity without arguments
+                $runner->runConsole('make:entity', [], '--no-interaction SweetFood --field=title:string? --field=bakedAt:date_point? --field=bestBefore:day_point? --field=servedAt:time_point?');
 
                 $runner->runMaker([], '--no-interaction SweetFood');
 
@@ -402,7 +403,8 @@ class MakeCrudTest extends MakerTestCase
                     'src/Entity/Enum/Role.php'
                 );
 
-                $runner->runConsole('make:entity', [], '--no-interaction SweetFood --field=title:string --field=role:enum:Role');
+                // nullable fields, because the controller creates the entity without arguments
+                $runner->runConsole('make:entity', [], '--no-interaction SweetFood --field=title:string? --field=role:enum:Role?');
 
                 $runner->runMaker([], '--no-interaction SweetFood');
 
