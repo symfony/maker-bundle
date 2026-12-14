@@ -1,0 +1,17 @@
+exclude:
+- vendor
+- var
+include:
+- src
+===
+$data['exclude'][] = 'node_modules';
+$data['include'][] = ['path' => 'tests', 'depth' => 2];
+===
+exclude:
+- vendor
+- var
+- node_modules
+include:
+- src
+- path: tests
+  depth: 2
