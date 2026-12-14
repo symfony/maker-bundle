@@ -65,6 +65,10 @@ final class MakeVoter extends AbstractMaker
         $generator->generateClassFromClassData(
             $voterClassData,
             'security/Voter.tpl.php',
+            [
+                // voteOnAttribute() may return null to abstain since Symfony 8.3
+                'can_abstain' => (new \ReflectionMethod(Voter::class, 'voteOnAttribute'))->getReturnType()?->allowsNull() ?? false,
+            ],
         );
 
         $generator->writeChanges();
