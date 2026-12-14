@@ -1,0 +1,20 @@
+The <info>%command.name%</info> command generates a new event class:
+
+<info>php %command.full_name% OrderPlacedEvent</info>
+
+If the argument is missing, the command will ask for the class name interactively.
+
+The command then asks for the properties of the event. Each one becomes an argument of
+the constructor, and a public readonly property for the listeners to read.
+
+They can be passed on the command line instead of being asked for, which is what you
+want in a script or when the terminal is not interactive:
+
+<info>php %command.full_name% OrderPlacedEvent --property=order:Order --property=coupon:string? --property=placedAt:DateTimeImmutable</info>
+
+The format is <comment>name[:type]</comment>, with a trailing <comment>?</comment> to make the property nullable. A leading
+one works too, as in PHP: <comment>coupon:?string</comment>. The type defaults to <comment>string</comment>, and is one of
+<comment>string</comment>, <comment>int</comment>, <comment>float</comment>, <comment>bool</comment>, <comment>array</comment>, or a class, an interface or an enum.
+
+The short name of a class is enough as long as it is unique within <comment>src/</comment>, or when it is
+a global class such as <comment>DateTimeImmutable</comment>, which saves escaping backslashes in your shell.
