@@ -395,6 +395,25 @@ class MakeCrudTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_generates_crud_with_enum_fields' => [self::buildMakerTest()
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy(
+                    'make-entity/entities/attributes/Enum/Role-basic.php',
+                    'src/Entity/Enum/Role.php'
+                );
+
+                $runner->runConsole('make:entity', [], '--no-interaction SweetFood --field=title:string --field=role:enum:Role');
+
+                $runner->runMaker([], '--no-interaction SweetFood');
+
+                $index = file_get_contents($runner->getPath('templates/sweet_food/index.html.twig'));
+
+                self::assertStringContainsString("{{ sweet_food.role ? sweet_food.role.name : '' }}", $index);
+
+                self::runCrudTest($runner, 'it_generates_crud_with_enum_fields.php');
+            }),
+        ];
+
         yield 'it_generates_crud_with_no_base_template' => [self::buildMakerTest()
             ->run(static function (MakerTestRunner $runner) {
                 $runner->copy(
