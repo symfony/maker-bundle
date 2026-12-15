@@ -17,6 +17,15 @@ use Symfony\Bundle\MakerBundle\Str;
 
 class StrTest extends TestCase
 {
+    public function testValidPhpVariableName(): void
+    {
+        $this->assertFalse(Str::isValidPhpVariableName("\x7fname"));
+        $this->assertFalse(Str::isValidPhpVariableName("name\x7f"));
+        $this->assertFalse(Str::isValidPhpVariableName("name\n"));
+        $this->assertTrue(Str::isValidPhpVariableName("\x80name\xff"));
+        $this->assertTrue(Str::isValidPhpVariableName('user_2'));
+    }
+
     /** @dataProvider provideHasSuffix */
     #[DataProvider('provideHasSuffix')]
     public function testHasSuffix($value, $suffix, $expectedResult)
