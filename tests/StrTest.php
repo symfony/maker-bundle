@@ -17,7 +17,7 @@ use Symfony\Bundle\MakerBundle\Str;
 
 class StrTest extends TestCase
 {
-    public function testValidPhpVariableName(): void
+    public function testValidPhpVariableName()
     {
         $this->assertFalse(Str::isValidPhpVariableName("\x7fname"));
         $this->assertFalse(Str::isValidPhpVariableName("name\x7f"));
