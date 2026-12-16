@@ -59,6 +59,23 @@ class ValidatorTest extends TestCase
         Validator::validateScale(31);
     }
 
+    public function testInvalidDelInClassName()
+    {
+        $this->expectException(RuntimeCommandException::class);
+        Validator::validateClassName("Foo\x7fBar");
+    }
+
+    public function testNewlineInNamespace()
+    {
+        $this->expectException(RuntimeCommandException::class);
+        Validator::validateClassName("App\n\\Foo");
+    }
+
+    public function testUnicodeClassName()
+    {
+        $this->assertSame('Örnek', Validator::validateClassName('Örnek'));
+    }
+
     public function testValidateClassName()
     {
         $this->assertSame('\App\Service\Foo', Validator::validateClassName('\App\Service\Foo'));
