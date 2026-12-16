@@ -122,6 +122,7 @@ final class MakeVoter extends AbstractMaker
     {
         $subjectClass = \sprintf('%s\Entity\%s', $rootNamespace, $voterClassData->getClassName(withoutSuffix: true));
 
+        // a subject typed with a class that does not exist fails the build of the container
         if (!class_exists($subjectClass)) {
             return ['subject_type' => null, 'subject_variable' => 'subject'];
         }
