@@ -3,3 +3,9 @@ The <info>%command.name%</info> command generates a new security voter.
 <info>php %command.full_name% BlogPostVoter</info>
 
 If the argument is missing, the command will ask for the class name interactively.
+
+Since Symfony 8.3, the voter is a class whose methods are rules marked with the
+<info>#[AsVoter]</info> attribute, one per security attribute. When an entity has the name of
+the voter, like <info>App\Entity\BlogPost</info>, the rules vote on it only.
+
+Before Symfony 8.3, the voter extends the <info>Voter</info> class.
