@@ -37,7 +37,7 @@ class MakeVoterTest extends MakerTestCase
                 // the deprecations of PHP itself, such as passing null to a string function
                 self::assertDoesNotMatchRegularExpression('/^\[\w+\] Deprecated: /m', $runner->getExecutedMakerProcess()->getErrorOutput());
 
-                $expectedVoterPath = \dirname(__DIR__).'/fixtures/make-voter/expected/FooBarVoter.php';
+                $expectedVoterPath = self::getExpectedVoterPath($runner, 'FooBarVoter.php');
                 $generatedVoter = $runner->getPath('src/Security/Voter/FooBarVoter.php');
 
                 self::assertSame(file_get_contents($expectedVoterPath), file_get_contents($generatedVoter));
@@ -58,11 +58,43 @@ class MakeVoterTest extends MakerTestCase
                     ]
                 );
 
-                $expectedVoterPath = \dirname(__DIR__).'/fixtures/make-voter/expected/not_final_FooBarVoter.php';
+                $expectedVoterPath = self::getExpectedVoterPath($runner, 'not_final_FooBarVoter.php');
                 $generatedVoter = $runner->getPath('src/Security/Voter/FooBarVoter.php');
 
                 self::assertSame(file_get_contents($expectedVoterPath), file_get_contents($generatedVoter));
             }),
         ];
+
+        yield 'it_makes_voter_rules_for_an_entity' => [self::buildMakerTest()
+            // the #[AsVoter] attribute exists since Symfony 8.3
+            ->addRequiredPackageVersion('symfony/security-core', '>=8.3')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->copy('make-voter/EntityFixture.php', 'src/Entity/EntityFixture.php');
+
+                $runner->runMaker([], 'EntityFixture --no-interaction');
+
+                self::assertFileEquals(
+                    \dirname(__DIR__).'/fixtures/make-voter/expected/EntityFixtureVoter.php',
+                    $runner->getPath('src/Security/Voter/EntityFixtureVoter.php')
+                );
+
+                $runner->copy(
+                    'make-voter/tests/it_votes_on_the_entity.php',
+                    'tests/GeneratedVoterTest.php'
+                );
+
+                $runner->runTests();
+            }),
+        ];
+    }
+
+    private static function getExpectedVoterPath(MakerTestRunner $runner, string $fileName): string
+    {
+        // since Symfony 8.3, the voter is a class whose methods are marked with #[AsVoter]
+        if (80300 <= $runner->getSymfonyVersion()) {
+            $fileName = str_replace('FooBarVoter.php', 'as_voter_FooBarVoter.php', $fileName);
+        }
+
+        return \dirname(__DIR__).'/fixtures/make-voter/expected/'.$fileName;
     }
 }
