@@ -43,6 +43,7 @@ class RegexTest extends TestCase
         yield 'Updated Prefix' => ['updated: test/something.php', ['test/something.php']];
         yield 'Twig file' => ['created: test/something.html.twig', ['test/something.html.twig']];
         yield 'Config file (no dir)' => ['updated: service.yaml', ['service.yaml']];
+        yield 'Dotenv file with a five-letter suffix' => ['created: .env.local', ['.env.local']];
         yield 'Line Char + 2 dir' => ['\n success\ncreated: test/somewhere/else.php\n', ['test/somewhere/else.php']];
         yield 'Multiline' => [<<< 'EOT'
             Congrats!\n

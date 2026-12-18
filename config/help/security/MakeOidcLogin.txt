@@ -1,0 +1,25 @@
+The <info>%command.name%</info> command logs users in with an OpenID Connect provider,
+using the oidc_login authenticator of SecurityBundle 8.2.
+
+Given the issuer of the provider, it reads its discovery document: each question then
+defaults to the strongest setting the provider announces, and the features it does not
+announce are not offered. It can also register the application at the provider
+(Dynamic Client Registration), with an initial access token asked with a hidden
+question or read from the <info>OIDC_INITIAL_ACCESS_TOKEN</info> environment variable.
+
+It updates your <info>security.yaml</info>, <info>.env</info> and <info>.env.local</info>, and generates a controller
+with the page shown when the login fails. It also asks whether to:
+
+  * store the users in a Doctrine entity that only keeps their "sub" claim in the
+    database, or let the built-in "oidc" provider create them on the fly;
+  * authenticate at the token endpoint with a private key or a client secret;
+  * receive the authorization response in a POST request, renew the access token,
+    and bind it to a key of the application (DPoP);
+  * generate a logout URL, also log users out of the provider, and log them out
+    when the provider ends their session.
+
+Every answer is also an option, so that <info>--no-interaction</info> configures the same:
+
+<info>php %command.full_name%</info>
+<info>php %command.full_name% --provider-uri=https://accounts.example.com --register</info>
+<info>OIDC_INITIAL_ACCESS_TOKEN=... php %command.full_name% --no-interaction --provider-uri=https://accounts.example.com --user-entity=User --form-post --dpop --end-session --backchannel-logout --register</info>

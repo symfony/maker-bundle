@@ -66,7 +66,7 @@ final class UserClassBuilder
                 new ClassProperty(
                     propertyName: $userClassConfig->getIdentityPropertyName(),
                     type: 'string',
-                    length: 180,
+                    length: $userClassConfig->getIdentityPropertyLength(),
                 )
             );
         } else {
