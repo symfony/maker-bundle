@@ -199,6 +199,8 @@ class MakeFormTest extends MakerTestCase
                     'Food',
                 ]);
 
+                self::assertStringNotContainsString('receipt.', file_get_contents($runner->getPath('src/Form/FoodType.php')));
+
                 self::runFormTest($runner, 'it_generates_form_with_embeddable_entity.php');
             }),
         ];

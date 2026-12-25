@@ -4,18 +4,15 @@ namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Embeddable()
- */
+#[ORM\Embeddable]
 class Receipt
 {
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private $ingredients;
+    #[ORM\Column(length: 255)]
+    private ?string $ingredients = null;
 
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private $steps;
+    #[ORM\Column(length: 255)]
+    private ?string $steps = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $cookedAt = null;
 }
