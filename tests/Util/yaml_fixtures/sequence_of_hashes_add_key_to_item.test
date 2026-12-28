@@ -1,0 +1,16 @@
+services:
+    App\EventListener\ExceptionListener:
+        tags:
+            - name: kernel.event_listener
+            - name: monolog.logger
+===
+$data['services']['App\EventListener\ExceptionListener']['tags'][0]['event'] = 'kernel.exception';
+$data['services']['App\EventListener\ExceptionListener']['tags'][1]['channel'] = 'app';
+===
+services:
+    App\EventListener\ExceptionListener:
+        tags:
+            - name: kernel.event_listener
+              event: kernel.exception
+            - name: monolog.logger
+              channel: app

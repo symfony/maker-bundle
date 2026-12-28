@@ -1,0 +1,20 @@
+security:
+  providers: ~
+  firewalls:
+    main:
+      lazy: true
+===
+$data['security'] = [
+    'password_hashers' => ['App\Entity\User' => ['algorithm' => 'auto']],
+    'providers' => null,
+    'firewalls' => $data['security']['firewalls'],
+];
+===
+security:
+  password_hashers:
+    App\Entity\User:
+      algorithm: auto
+  providers: ~
+  firewalls:
+    main:
+      lazy: true
