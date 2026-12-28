@@ -1,0 +1,15 @@
+framework:
+    webhook:
+        routing: []
+    http_client: ~
+===
+$data['framework']['webhook']['routing'][] = ['service' => 'App\Parser', 'secret' => 'abc', 'retry' => ['max' => 3]];
+===
+framework:
+    webhook:
+        routing:
+            - service: App\Parser
+              secret: abc
+              retry:
+                  max: 3
+    http_client: ~
