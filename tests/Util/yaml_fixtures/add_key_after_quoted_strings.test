@@ -1,0 +1,16 @@
+monolog:
+    formatter: "[%%datetime%%] %%message%%\n"
+    host: "^api\\.example\\.com$"
+    title: 'It''s a log'
+    prefix: ''
+    level: debug # the minimum
+===
+$data['monolog']['channel'] = 'app';
+===
+monolog:
+    formatter: "[%%datetime%%] %%message%%\n"
+    host: "^api\\.example\\.com$"
+    title: 'It''s a log'
+    prefix: ''
+    level: debug # the minimum
+    channel: app

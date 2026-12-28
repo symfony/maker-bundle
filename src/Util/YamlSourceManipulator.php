@@ -832,6 +832,15 @@ class YamlSourceManipulator
         if (\is_scalar($value) || null === $value) {
             $offset ??= $this->currentPosition;
 
+            // a quoted string ends at its closing quote, no matter how its content is escaped
+            if (
+                \is_string($value)
+                && preg_match('/\G(?:\s+|-\s|,|#[^\n]*\n)*(\'(?:[^\']|\'\')*+\'|"(?:[^"\\\\]|\\\\.)*+")/s', $this->contents, $matches, 0, $offset)
+                && $value === Yaml::parse($matches[1])
+            ) {
+                return $offset + \strlen($matches[0]);
+            }
+
             if (\is_bool($value)) {
                 // (?i) & (?-i) opens/closes case insensitive match
                 $pattern = \sprintf('(?i)%s(?-i)', $value ? 'true' : 'false');
