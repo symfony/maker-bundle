@@ -1,0 +1,16 @@
+security:
+    providers:
+        users: { id: app.users }
+    firewalls:
+        main: { lazy: true, provider: users }
+        api: { stateless: true }
+===
+$data['security']['firewalls']['main']['form_login'] = ['login_path' => 'app_login', 'check_path' => 'app_login'];
+$data['security']['firewalls']['api']['custom_authenticators'] = ['App\Security\ApiAuthenticator'];
+===
+security:
+    providers:
+        users: { id: app.users }
+    firewalls:
+        main: { lazy: true, provider: users, form_login: { login_path: app_login, check_path: app_login } }
+        api: { stateless: true, custom_authenticators: [App\Security\ApiAuthenticator] }

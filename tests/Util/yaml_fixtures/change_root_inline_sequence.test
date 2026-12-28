@@ -1,0 +1,5 @@
+exclude: [vendor, var]
+===
+$data['exclude'][1] = 'cache';
+===
+exclude: [vendor, cache]

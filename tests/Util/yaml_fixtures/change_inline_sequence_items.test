@@ -1,0 +1,17 @@
+security:
+    access_control:
+        - { path: ^/admin, roles: [ROLE_ADMIN, ROLE_EDITOR] }
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_USER, ROLE_EDITOR, ROLE_AUTHOR]
+        ROLE_SUPER_ADMIN: [ROLE_ADMIN]
+===
+$data['security']['access_control'][0]['roles'][1] = 'ROLE_AUTHOR';
+$data['security']['role_hierarchy']['ROLE_ADMIN'][1] = 'ROLE_REVIEWER';
+$data['security']['role_hierarchy']['ROLE_ADMIN'][2] = 'ROLE_WRITER';
+===
+security:
+    access_control:
+        - { path: ^/admin, roles: [ROLE_ADMIN, ROLE_AUTHOR] }
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_USER, ROLE_REVIEWER, ROLE_WRITER]
+        ROLE_SUPER_ADMIN: [ROLE_ADMIN]
