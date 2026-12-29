@@ -37,7 +37,7 @@ class MakeVoterTest extends MakerTestCase
                 // the deprecations of PHP itself, such as passing null to a string function
                 self::assertDoesNotMatchRegularExpression('/^\[\w+\] Deprecated: /m', $runner->getExecutedMakerProcess()->getErrorOutput());
 
-                $expectedVoterPath = \dirname(__DIR__).'/fixtures/make-voter/expected/FooBarVoter.php';
+                $expectedVoterPath = self::getExpectedVoterPath($runner, 'FooBarVoter.php');
                 $generatedVoter = $runner->getPath('src/Security/Voter/FooBarVoter.php');
 
                 self::assertSame(file_get_contents($expectedVoterPath), file_get_contents($generatedVoter));
@@ -58,11 +58,21 @@ class MakeVoterTest extends MakerTestCase
                     ]
                 );
 
-                $expectedVoterPath = \dirname(__DIR__).'/fixtures/make-voter/expected/not_final_FooBarVoter.php';
+                $expectedVoterPath = self::getExpectedVoterPath($runner, 'not_final_FooBarVoter.php');
                 $generatedVoter = $runner->getPath('src/Security/Voter/FooBarVoter.php');
 
                 self::assertSame(file_get_contents($expectedVoterPath), file_get_contents($generatedVoter));
             }),
         ];
+    }
+
+    private static function getExpectedVoterPath(MakerTestRunner $runner, string $fileName): string
+    {
+        // since Symfony 8.3, the voter abstains when the user isn't logged in
+        if (80300 <= $runner->getSymfonyVersion()) {
+            $fileName = str_replace('FooBarVoter.php', 'abstaining_FooBarVoter.php', $fileName);
+        }
+
+        return \dirname(__DIR__).'/fixtures/make-voter/expected/'.$fileName;
     }
 }
