@@ -57,6 +57,9 @@ class MakeResetPasswordTest extends MakerTestCase
                     self::assertFileExists($runner->getPath($file));
                 }
 
+                $controller = file_get_contents($runner->getPath('src/Controller/ResetPasswordController.php'));
+                self::assertStringNotContainsString('setTokenObjectInSession', $controller);
+
                 // the constructor sets the user, so the property is not nullable
                 $resetPasswordRequestEntityContents = file_get_contents($runner->getPath('src/Entity/ResetPasswordRequest.php'));
                 self::assertStringContainsString('private User $user;', $resetPasswordRequestEntityContents);
