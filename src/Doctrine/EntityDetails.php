@@ -64,7 +64,8 @@ final class EntityDetails
             $fieldsWithTypes[$field] = null;
         }
 
-        foreach ($this->metadata->fieldMappings as $fieldName => $fieldMapping) {
+        // The generated identifier and the columns of the embeddables were removed above: do not add them back
+        foreach (array_intersect_key($this->metadata->fieldMappings, $fieldsWithTypes) as $fieldName => $fieldMapping) {
             $columnType = $fieldMapping['type'];
             $propType = DoctrineHelper::getPropertyTypeForColumn($columnType);
             if (($propType === '\\'.\DateTimeImmutable::class)
