@@ -593,7 +593,10 @@ class MakeResetPassword extends AbstractMaker
             methodName: 'createResetPasswordRequest',
             returnType: ResetPasswordRequestInterface::class,
             isReturnTypeNullable: false,
-            commentLines: [\sprintf('@param %s $user', $userClassDetails->getShortName())]
+            commentLines: [
+                \sprintf('@param %s $user', $userClassDetails->getShortName()),
+                '@param array<string, mixed> $context',
+            ]
         );
 
         $manipulator->addUseStatementIfNecessary($userClassDetails->getFullName());
@@ -603,6 +606,7 @@ class MakeResetPassword extends AbstractMaker
             (new Param('expiresAt'))->setType('\DateTimeInterface')->getNode(),
             (new Param('selector'))->setType('string')->getNode(),
             (new Param('hashedToken'))->setType('string')->getNode(),
+            (new Param('context'))->setType('array')->setDefault([])->getNode(),
         ], <<<'CODE'
             <?php
             return new ResetPasswordRequest($user, $expiresAt, $selector, $hashedToken);
