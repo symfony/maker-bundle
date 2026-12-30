@@ -112,35 +112,35 @@ final class MakeEntity extends AbstractMaker implements InputAwareMakerInterface
     {
         $this->checkIsUsingUid($input);
 
-        if (($entityClassName = $input->getArgument('name')) && empty($this->verifyEntityName($entityClassName))) {
-            return;
-        }
+        $entityClassName = $input->getArgument('name');
 
-        if ($input->getOption('regenerate')) {
-            $io->block([
-                'This command will generate any missing methods (e.g. getters & setters) for a class or all classes in a namespace.',
-                'To overwrite any existing methods, re-run this command with the --overwrite flag',
-            ], null, 'fg=yellow');
-            $classOrNamespace = $io->ask('Enter a class or namespace to regenerate', $this->getEntityNamespace(), Validator::notBlank(...));
+        if (!$entityClassName || $this->verifyEntityName($entityClassName)) {
+            if ($input->getOption('regenerate')) {
+                $io->block([
+                    'This command will generate any missing methods (e.g. getters & setters) for a class or all classes in a namespace.',
+                    'To overwrite any existing methods, re-run this command with the --overwrite flag',
+                ], null, 'fg=yellow');
+                $classOrNamespace = $io->ask('Enter a class or namespace to regenerate', $this->getEntityNamespace(), Validator::notBlank(...));
 
-            $input->setArgument('name', $classOrNamespace);
+                $input->setArgument('name', $classOrNamespace);
 
-            return;
-        }
-
-        $argument = $command->getDefinition()->getArgument('name');
-        $question = $this->createEntityClassQuestion($argument->getDescription());
-        $entityClassName ??= $io->askQuestion($question);
-
-        while ($dangerous = $this->verifyEntityName($entityClassName)) {
-            if ($io->confirm(\sprintf('"%s" contains one or more non-ASCII characters, which are potentially problematic with some database. It is recommended to use only ASCII characters for entity names. Continue anyway?', $entityClassName), false)) {
-                break;
+                return;
             }
 
-            $entityClassName = $io->askQuestion($question);
-        }
+            $argument = $command->getDefinition()->getArgument('name');
+            $question = $this->createEntityClassQuestion($argument->getDescription());
+            $entityClassName ??= $io->askQuestion($question);
 
-        $input->setArgument('name', $entityClassName);
+            while ($dangerous = $this->verifyEntityName($entityClassName)) {
+                if ($io->confirm(\sprintf('"%s" contains one or more non-ASCII characters, which are potentially problematic with some database. It is recommended to use only ASCII characters for entity names. Continue anyway?', $entityClassName), false)) {
+                    break;
+                }
+
+                $entityClassName = $io->askQuestion($question);
+            }
+
+            $input->setArgument('name', $entityClassName);
+        }
 
         if (
             !$input->getOption('api-resource')

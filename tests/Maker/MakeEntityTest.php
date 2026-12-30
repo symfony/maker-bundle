@@ -162,6 +162,26 @@ class MakeEntityTest extends MakerTestCase
             }),
         ];
 
+        yield 'it_creates_a_new_class_and_api_resource_when_name_is_passed_as_argument' => [self::createMakeEntityTest()
+            ->addExtraDependencies('api')
+            ->run(static function (MakerTestRunner $runner) {
+                $runner->runMaker([
+                    // Mark the entity as an API Platform resource
+                    'y',
+                    // add not additional fields
+                    '',
+                ], 'User');
+
+                self::assertFileExists($runner->getPath('src/Entity/User.php'));
+
+                $content = file_get_contents($runner->getPath('src/Entity/User.php'));
+                self::assertStringContainsString('use ApiPlatform\Metadata\ApiResource;', $content);
+                self::assertStringContainsString('#[ApiResource]', $content);
+
+                self::runEntityTest($runner);
+            }),
+        ];
+
         yield 'it_creates_a_new_class_with_uuid' => [self::createMakeEntityTest()
             ->addExtraDependencies('symfony/uid')
             ->run(static function (MakerTestRunner $runner) {
