@@ -41,7 +41,7 @@ final class ClassData
     {
         $className = Str::getShortClassName($class);
 
-        if (null !== $suffix && !str_ends_with($className, $suffix)) {
+        if (null !== $suffix && (!str_ends_with($className, $suffix) || 0 === strcasecmp($className, $suffix))) {
             $className = Str::asClassName(\sprintf('%s%s', $className, $suffix));
         }
 

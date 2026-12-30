@@ -73,6 +73,8 @@ class StrTest extends TestCase
         yield ['Generatecommand', 'Command', 'GenerateCommand'];
         yield ['Generatecommand', 'command', 'Generatecommand'];
         yield ['GenerateCommandCommand', 'Command', 'GenerateCommandCommand'];
+        yield ['Repository', 'Repository', 'RepositoryRepository'];
+        yield ['command', 'Command', 'commandCommand'];
         yield ['GenerateCommandcommand', 'Command', 'GenerateCommandCommand'];
         yield ['Generate', 'command', 'Generatecommand'];
         yield ['Generate', 'Command', 'GenerateCommand'];

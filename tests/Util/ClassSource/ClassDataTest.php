@@ -75,6 +75,13 @@ class ClassDataTest extends TestCase
         yield ['Bundle', 'MakerBundle'];
     }
 
+    public function testSuffixMatchesClassName(): void
+    {
+        $data = ClassData::create(class: 'Repository', suffix: 'Repository');
+
+        self::assertSame('RepositoryRepository', $data->getClassName());
+    }
+
     /** @dataProvider namespaceDataProvider */
     #[DataProvider('namespaceDataProvider')]
     public function testNamespace(string $class, ?string $rootNamespace, string $expectedNamespace, string $expectedFullClassName)

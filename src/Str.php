@@ -38,6 +38,10 @@ final class Str
      */
     public static function addSuffix(string $value, string $suffix): string
     {
+        if ('' !== $suffix && 0 === strcasecmp($value, $suffix)) {
+            return $value.$suffix;
+        }
+
         return self::removeSuffix($value, $suffix).$suffix;
     }
 
