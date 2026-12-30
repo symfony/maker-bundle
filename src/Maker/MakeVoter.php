@@ -60,7 +60,6 @@ final class MakeVoter extends AbstractMaker
                 AsVoter::class,
                 TokenInterface::class,
                 UserInterface::class,
-                Vote::class,
             ];
 
             $voterClassData = ClassData::create(
@@ -129,7 +128,7 @@ final class MakeVoter extends AbstractMaker
 
         $shortName = Str::getShortClassName($subjectClass);
 
-        // an entity named like an imported class, such as Vote, keeps its full name
+        // an entity named like an imported class, such as UserInterface, keeps its full name
         if (\in_array($shortName, array_map(Str::getShortClassName(...), $useStatements), true)) {
             $subjectType = '\\'.$subjectClass;
         } else {
@@ -141,8 +140,8 @@ final class MakeVoter extends AbstractMaker
 
         return [
             'subject_type' => $subjectType,
-            // a parameter named $attribute receives the security attribute, and the rules already use $token, $vote and $user
-            'subject_variable' => \in_array($variable, ['attribute', 'token', 'vote', 'user'], true) ? 'subject' : $variable,
+            // a parameter named $attribute receives the security attribute, and the rules already use $token and $user
+            'subject_variable' => \in_array($variable, ['attribute', 'token', 'user'], true) ? 'subject' : $variable,
         ];
     }
 }

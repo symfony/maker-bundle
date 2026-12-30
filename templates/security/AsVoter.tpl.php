@@ -11,7 +11,7 @@ namespace <?= $class_data->getNamespace(); ?>;
     public const VIEW = 'POST_VIEW';
 
     #[AsVoter(self::EDIT)]
-    public function canEdit(<?= $subject_type ?? 'mixed' ?> $<?= $subject_variable ?>, TokenInterface $token, ?Vote $vote): ?true
+    public function canEdit(<?= $subject_type ?? 'mixed' ?> $<?= $subject_variable ?>, TokenInterface $token): ?true
     {
         // replace with your own logic: return true to grant access, or null to abstain
         // (a rule that denies access declares ?false and returns false instead of true)
@@ -24,8 +24,6 @@ namespace <?= $class_data->getNamespace(); ?>;
 
         // if the user is anonymous, do not grant access
         if (!$user instanceof UserInterface) {
-            $vote?->addReason('The user must be logged in to access this resource.');
-
             return null;
         }
 

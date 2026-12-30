@@ -4,7 +4,6 @@ namespace App\Security\Voter;
 
 use Symfony\Component\Security\Core\Attribute\AsVoter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 class FooBarVoter
@@ -13,7 +12,7 @@ class FooBarVoter
     public const VIEW = 'POST_VIEW';
 
     #[AsVoter(self::EDIT)]
-    public function canEdit(mixed $subject, TokenInterface $token, ?Vote $vote): ?true
+    public function canEdit(mixed $subject, TokenInterface $token): ?true
     {
         // replace with your own logic: return true to grant access, or null to abstain
         // (a rule that denies access declares ?false and returns false instead of true)
@@ -24,8 +23,6 @@ class FooBarVoter
 
         // if the user is anonymous, do not grant access
         if (!$user instanceof UserInterface) {
-            $vote?->addReason('The user must be logged in to access this resource.');
-
             return null;
         }
 

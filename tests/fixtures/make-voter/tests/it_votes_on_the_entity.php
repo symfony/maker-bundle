@@ -17,20 +17,10 @@ class GeneratedVoterTest extends KernelTestCase
 
         $accessDecision = new AccessDecision();
         self::assertFalse($accessDecisionManager->decide(new NullToken(), [EntityFixtureVoter::EDIT], new EntityFixture(), $accessDecision));
-        self::assertContains('The user must be logged in to access this resource.', self::getReasons($accessDecision));
+        self::assertContains(EntityFixtureVoter::class.'::canEdit', array_column($accessDecision->votes, 'voter'));
 
         $accessDecision = new AccessDecision();
         self::assertFalse($accessDecisionManager->decide(new NullToken(), [EntityFixtureVoter::EDIT], new \stdClass(), $accessDecision));
-        self::assertNotContains('The user must be logged in to access this resource.', self::getReasons($accessDecision));
-    }
-
-    private static function getReasons(AccessDecision $accessDecision): array
-    {
-        $reasons = [];
-        foreach ($accessDecision->votes as $vote) {
-            $reasons = [...$reasons, ...$vote->reasons];
-        }
-
-        return $reasons;
+        self::assertNotContains(EntityFixtureVoter::class.'::canEdit', array_column($accessDecision->votes, 'voter'));
     }
 }
