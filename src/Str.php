@@ -231,7 +231,7 @@ final class Str
      */
     public static function isValidPhpVariableName($name)
     {
-        return (bool) preg_match('/^[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*$/', $name, $matches);
+        return (bool) preg_match('/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*\z/', $name);
     }
 
     /**
