@@ -1,0 +1,9 @@
+The <info>%command.name%</info> command generates a new Doctrine event listener class or a new Doctrine entity listener class.
+
+<info>php %command.full_name% FlushListener postFlush</info>
+
+To generate an entity listener, also pass the entity. Only lifecycle events (e.g. preUpdate) can be tied to an entity:
+
+<info>php %command.full_name% UserListener preUpdate User</info>
+
+If the arguments are missing, the command will ask for them interactively.
