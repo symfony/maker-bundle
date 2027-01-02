@@ -247,6 +247,34 @@ class SecurityConfigUpdaterTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider getOidcLoginTests
+     */
+    public function testUpdateForOidcLogin(?string $userProviderClass, bool $logout, string $expectedSourceFilename)
+    {
+        $this->createLogger();
+
+        $updater = new SecurityConfigUpdater($this->ysmLogger);
+        $source = $this->getYamlSource('simple_security_with_single_memory_provider_configured.yaml');
+
+        $actualSource = $updater->updateForOidcLogin($source, 'main', [
+            'provider_uri' => '%env(OIDC_PROVIDER_URI)%',
+            'client_id' => '%env(OIDC_CLIENT_ID)%',
+            'client_authentication' => ['client_secret_basic' => '%env(OIDC_CLIENT_SECRET)%'],
+        ], $userProviderClass, $logout);
+
+        $this->assertSame(
+            $this->getExpectedYaml('expected_oidc_login', $expectedSourceFilename),
+            $actualSource
+        );
+    }
+
+    public static function getOidcLoginTests(): \Generator
+    {
+        yield 'oidc_provider_with_logout' => [null, true, 'oidc_provider_with_logout.yaml'];
+        yield 'user_provider_without_logout' => ['App\Security\OidcUserProvider', false, 'user_provider_without_logout.yaml'];
+    }
+
     private function createLogger(): void
     {
         if (!$this->enableYsmLogging) {

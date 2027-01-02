@@ -24,6 +24,7 @@ final class UserClassConfiguration
         private bool $isEntity,
         private string $identityPropertyName,
         private bool $hasPassword,
+        private int $identityPropertyLength = 180,
     ) {
     }
 
@@ -35,6 +36,11 @@ final class UserClassConfiguration
     public function getIdentityPropertyName(): string
     {
         return $this->identityPropertyName;
+    }
+
+    public function getIdentityPropertyLength(): int
+    {
+        return $this->identityPropertyLength;
     }
 
     public function hasPassword(): bool

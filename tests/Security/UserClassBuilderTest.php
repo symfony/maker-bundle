@@ -66,6 +66,11 @@ class UserClassBuilderTest extends TestCase
             'UserEntityWithoutPassword.php',
         ];
 
+        yield 'entity_with_a_longer_identifier' => [
+            new UserClassConfiguration(true, 'sub', false, 255),
+            'UserEntityWithSubAsIdentifier.php',
+        ];
+
         yield 'model_with_email_as_identifier' => [
             new UserClassConfiguration(false, 'email', true),
             'UserModelWithEmailAsIdentifier.php',
